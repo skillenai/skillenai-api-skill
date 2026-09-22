@@ -4,8 +4,16 @@ Generalizes the per-job downloader used in Skillenai analyses (geography, role,
 seniority). Takes a YAML/JSON-like Python dict of segment definitions and pulls
 all matching jobs with metadata and resolved skills, writing one row per job.
 
-Handles 429 rate limits with exponential backoff. Default page size 100, sleeps
-~1.8s between pages to stay under the ~10 req/min QUERY tier.
+Handles 429 rate limits with exponential backoff. Default page size 100.
+
+LIMITS - read before using:
+  * This uses `from`-based offset pagination, which silently truncates at 10,000 docs.
+    Segments larger than that now raise instead of returning a truncated extract. For a
+    full extract of a larger set, use `scripts/extract_postings.py`, which shards on
+    `documentId` (md5 of sourceUrl, so uniform and unbiased) and asserts recovery.
+  * The default 1.8s page sleep dates from a "~10 req/min" reading that was wrong by 5x.
+    The QUERY tier is 50 req/min with a concurrency limit of 5 - read `x-ratelimit-policy`
+    off any response rather than trusting a hardcoded value.
 
 Usage (as a library):
 
@@ -48,6 +56,7 @@ from typing import Iterable
 
 
 PAGE_SIZE = 100
+DEEP_PAGING_LIMIT = 10_000   # offset pagination returns duplicate pages past this
 DEFAULT_SOURCE = [
     "documentId", "role", "seniorityLevel", "locationCountry", "locationCity",
     "remote", "workModel", "salaryMin", "salaryMax", "salaryCurrency",
@@ -108,6 +117,16 @@ def fetch_segment(
     data = api_search(body)
     total = data.get("total", 0)
     print(f"  {segment_name}: {total} jobs", file=sys.stderr, flush=True)
+
+    # `from`-based deep pagination SILENTLY TRUNCATES at 10,000: past that offset the
+    # endpoint returns 200 OK with duplicate pages, so the walk below would yield exactly
+    # 10,000 unique docs and report success. Refuse rather than return a truncated extract.
+    if total > DEEP_PAGING_LIMIT:
+        raise RuntimeError(
+            f"segment {segment_name!r} matches {total:,} docs, past the {DEEP_PAGING_LIMIT:,} "
+            "offset-pagination ceiling. Offset paging would silently return duplicate pages. "
+            "Use scripts/extract_postings.py (documentId-range sharding), or narrow the segment."
+        )
 
     all_hits = data.get("hits", [])
     offset = PAGE_SIZE
