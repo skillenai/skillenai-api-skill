@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 from ._operations import OPERATIONS
 
 Object = dict[str, Any]
+_USER_AGENT = "skillenai-python"
 _MAX_JSON = 32 * 1024 * 1024
 _TRANSIENT = {429, 502, 503, 504}
 
@@ -40,7 +41,7 @@ def _credential(explicit: str | None) -> str:
 
 
 def _request(host: str, target: str, body: bytes | None, key: str | None) -> Object:
-    headers = {"Accept": "application/json", "User-Agent": "skillenai-python"}
+    headers = {"Accept": "application/json", "User-Agent": _USER_AGENT}
     if key:
         headers["X-API-Key"] = key
     if body is not None:
@@ -220,7 +221,7 @@ def _save(source: str, path: str, output: Path) -> None:
     for host, target in [("skillenai.com", source), (cdn, path)]:
         connection = HTTPSConnection(host, timeout=60)
         try:
-            connection.request("GET", target)
+            connection.request("GET", target, headers={"User-Agent": _USER_AGENT})
             with connection.getresponse() as response:
                 if response.status == 307 and host == "skillenai.com":
                     if response.getheader("Location") != f"https://{cdn}{path}":

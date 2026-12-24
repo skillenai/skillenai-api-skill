@@ -177,8 +177,11 @@ def test_download(fmt, field, magic, connection, tmp_path, capsys):
     assert dest.read_bytes() == magic + b"fixture"
     assert [call.args[0] for call in connection.call_args_list] == ["skillenai.com", "skillenai.com", cdn]
     requests = connection.return_value.request.call_args_list
+    assert requests[0].args[3]["User-Agent"] == "skillenai-python"
     assert requests[1].args == ("GET", source)
     assert requests[2].args == ("GET", path)
+    for transfer in requests[1:]:
+        assert transfer.kwargs["headers"] == {"User-Agent": "skillenai-python"}
     assert KEY not in str(requests)
 
 
