@@ -2,6 +2,10 @@
 
 A Claude Code skill and Python toolkit for the [Skillenai Data Products API](https://api.skillenai.com) — labor market intelligence covering skills, jobs, trends, and entity analytics across the AI/ML ecosystem.
 
+## Python client and command line
+
+Install the [Python SDK and CLI](docs/python-client.md) from this checkout with `python -m pip install .`. Run `skillenai --help` for the command list. Public catalog search, dataset metadata and full Open Data downloads require no key.
+
 ## What Skillenai Provides
 
 Skillenai indexes and enriches content from across the AI/ML landscape — job postings, blog posts, research papers, news, and social media — then extracts entities, resolves them to a canonical knowledge graph, and exposes the results through a structured API.

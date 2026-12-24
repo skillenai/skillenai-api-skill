@@ -1,0 +1,249 @@
+"""Small standard-library client. Only anonymous reads are replayed."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+from http.client import HTTPException, HTTPSConnection
+from pathlib import Path
+from typing import Any, Literal
+from urllib.parse import urlencode
+
+from ._operations import OPERATIONS
+
+Object = dict[str, Any]
+_MAX_JSON = 32 * 1024 * 1024
+_TRANSIENT = {429, 502, 503, 504}
+
+
+class SkillenaiError(Exception):
+    """A public error with no response body, request parameters or credential."""
+
+    def __init__(self, message: str, status: int | None = None):
+        self.status = status
+        super().__init__(message)
+
+
+def _credential(explicit: str | None) -> str:
+    key = explicit if explicit is not None else os.environ.get("SKILLENAI_API_KEY")
+    if key is None:
+        try:
+            lines = (Path.home() / ".skillenai" / ".env").read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeError, RuntimeError):
+            lines = []
+        key = next((line[8:] for line in lines if line.startswith("API_KEY=")), "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+        raise SkillenaiError("Set SKILLENAI_API_KEY or run the plugin setup.")
+    return key
+
+
+def _request(host: str, target: str, body: bytes | None, key: str | None) -> Object:
+    headers = {"Accept": "application/json", "User-Agent": "skillenai-python"}
+    if key:
+        headers["X-API-Key"] = key
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    # Direct HTTPS with default certificate verification. No redirects, ambient
+    # proxy settings, netrc credentials, response bodies in errors or POST retries.
+    for attempt in range(2):
+        connection = HTTPSConnection(host, timeout=30)
+        wait = 1
+        try:
+            connection.request("POST" if body is not None else "GET", target, body, headers)
+            with connection.getresponse() as response:
+                status = response.status
+                if status == 200:
+                    data = response.read(_MAX_JSON + 1)
+                    if len(data) > _MAX_JSON or response.length:
+                        raise SkillenaiError("Incomplete or oversized JSON response.")
+                    result = json.loads(data.decode("utf-8"))
+                    encoded = json.dumps(result, allow_nan=False)
+                    if not isinstance(result, dict) or (key and key in encoded):
+                        raise SkillenaiError("Unexpected response.")
+                    return result
+                retry_after = response.getheader("Retry-After")
+                if retry_after is not None:
+                    if not re.fullmatch("[0-5]", retry_after):
+                        raise SkillenaiError("Request failed.", status)
+                    wait = int(retry_after)
+        except (OSError, HTTPException):
+            raise SkillenaiError("Connection failed.") from None
+        except (ValueError, RecursionError):
+            raise SkillenaiError("Invalid response.") from None
+        finally:
+            connection.close()
+        if key or body is not None or attempt or status not in _TRANSIENT:
+            raise SkillenaiError("Request failed.", status)
+        time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
+class Client:
+    """Keys are resolved lazily. Anonymous calls never load credentials."""
+
+    def __init__(self, api_key: str | None = None):
+        self._key = api_key
+
+    def _call(self, name: str, segment: str = "", *, body: Object | None = None,
+              **params: Any) -> Object:
+        op = OPERATIONS[name]
+        path = op.path
+        if "{" in path:
+            if not isinstance(segment, str) or not re.fullmatch("[A-Za-z0-9_-]+", segment):
+                raise SkillenaiError("Invalid path parameter.")
+            if name == "get_talent_aggregation" and segment == "endpoints":
+                raise SkillenaiError("Use list-talent-aggregations for the catalog.")
+            path = path.split("{")[0] + segment
+        if params.keys() - set(op.query.split()):
+            raise SkillenaiError("Unsupported parameter.")
+        if name == "query_dataset":
+            if params.get("offset") and not params.get("edition"):
+                raise SkillenaiError("Pin an edition for later pages.")
+            for field in ("filter", "field", "sort"):
+                if params.get(field) is not None and not isinstance(params[field], list):
+                    raise SkillenaiError("Expected a list of strings.")
+        if params:
+            query = urlencode({k: v for k, v in params.items() if v is not None}, doseq=True)
+            if query:
+                path += "?" + query
+        if (op.body and not isinstance(body, dict)) or (not op.body and body is not None):
+            raise SkillenaiError("Expected a JSON object for POST only.")
+        try:
+            payload = json.dumps(body, allow_nan=False).encode() if body is not None else None
+        except (TypeError, ValueError, RecursionError):
+            raise SkillenaiError("Invalid JSON request.") from None
+        host = "skillenai.com" if path.startswith("/api/public/") else "api.skillenai.com"
+        return _request(host, path, payload, None if op.anonymous else _credential(self._key))
+
+    def search_catalog(self, query: str | None = None) -> Object:
+        return self._call("search_catalog", query=query)
+
+    def get_dataset(self, slug: str) -> Object:
+        return self._call("get_dataset", slug)
+
+    def get_health(self) -> Object:
+        return self._call("get_health")
+
+    def get_version(self) -> Object:
+        return self._call("get_version")
+
+    def list_datasets(self) -> Object:
+        return self._call("list_datasets")
+
+    def query_dataset(self, slug: str, *, edition: str | None = None, table: str = "data",
+                      filter: list[str] | None = None, field: list[str] | None = None,
+                      sort: list[str] | None = None, offset: int = 0, limit: int = 100) -> Object:
+        """Request one page. Pin the edition before using a nonzero offset."""
+        return self._call("query_dataset", slug, edition=edition, table=table, filter=filter,
+                          field=field, sort=sort, offset=offset, limit=limit)
+
+    def list_projections(self) -> Object:
+        return self._call("list_projections")
+
+    def get_projection(self, projection: str) -> Object:
+        return self._call("get_projection", projection)
+
+    def get_counts(self, *, start_date: str | None = None, end_date: str | None = None) -> Object:
+        return self._call("get_counts", start_date=start_date, end_date=end_date)
+
+    def get_entity_cooccurrence(self, *, start_date: str | None = None,
+                                end_date: str | None = None, limit: int = 20) -> Object:
+        return self._call("get_entity_cooccurrence", start_date=start_date, end_date=end_date, limit=limit)
+
+    def get_topic_trends(self, *, start_date: str | None = None, end_date: str | None = None,
+                         limit: int = 20) -> Object:
+        return self._call("get_topic_trends", start_date=start_date, end_date=end_date, limit=limit)
+
+    def get_skills_by_role(self, role: str | None = None) -> Object:
+        return self._call("get_skills_by_role", role=role)
+
+    def list_talent_aggregations(self) -> Object:
+        return self._call("list_talent_aggregations")
+
+    def get_talent_aggregation(self, endpoint_name: str, *, offset: int = 0, limit: int = 100,
+                               **filters: str | bool | int) -> Object:
+        return self._call("get_talent_aggregation", endpoint_name, limit=limit, offset=offset, **filters)
+
+    def search_jobs(self, query: str = "", **options: Any) -> Object:
+        return self._call("search_jobs", body={"query": query, **options})
+
+    def resolve_entities(self, names: list[dict[str, str]], *, limit: int = 5,
+                         mode: Literal["exact", "fts", "auto"] = "auto") -> Object:
+        return self._call("resolve_entities", body={"names": names, "limit": limit, "mode": mode})
+
+    def query_sql(self, sql: str, *, params: list[Any] | None = None, limit: int = 1000,
+                  timeout: int = 10) -> Object:
+        return self._call("query_sql", body={"sql": sql, "params": params, "limit": limit, "timeout": timeout})
+
+    def query_athena(self, sql: str, *, max_rows: int = 1000) -> Object:
+        return self._call("query_athena", body={"sql": sql, "max_rows": max_rows})
+
+    def query_graph(self, cypher: str, *, params: Object | None = None, limit: int = 100,
+                    timeout: int = 10) -> Object:
+        return self._call("query_graph", body={"cypher": cypher, "params": params, "limit": limit, "timeout": timeout})
+
+    def query_search(self, query: Object, *, indices: list[str] | None = None) -> Object:
+        return self._call("query_search", body={"query": query, "indices": indices})
+
+    def download(self, slug: str, output: str | Path, *,
+                 format: Literal["csv.gz", "parquet"] = "csv.gz") -> Object:
+        """Save the latest edition to a new file and return its public metadata."""
+        if format not in ("csv.gz", "parquet"):
+            raise SkillenaiError("Unsupported download format.")
+        metadata = self.get_dataset(slug)
+        url = metadata.get("csvGzip" if format == "csv.gz" else "parquet")
+        prefix = f"https://skillenai.com/data/datasets/{slug}/"
+        suffix = f"/downloads/data.{format}"
+        if not isinstance(url, str) or not url.startswith(prefix) or not url.endswith(suffix):
+            raise SkillenaiError("Unexpected download URL.")
+        edition = url[len(prefix):-len(suffix)]
+        if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", edition):
+            raise SkillenaiError("Invalid edition.")
+        path = f"/releases/{slug}/{edition}/data.{format}"
+        try:
+            _save(url.removeprefix("https://skillenai.com"), path, Path(output))
+        except FileExistsError:
+            raise SkillenaiError("Choose a new output file.") from None
+        except (OSError, HTTPException, ValueError):
+            raise SkillenaiError("Download failed.") from None
+        return metadata
+
+
+def _save(source: str, path: str, output: Path) -> None:
+    import tempfile
+
+    if os.path.lexists(output):
+        raise FileExistsError
+    cdn = "d1pnyp5892uljr.cloudfront.net"
+    for host, target in [("skillenai.com", source), (cdn, path)]:
+        connection = HTTPSConnection(host, timeout=60)
+        try:
+            connection.request("GET", target)
+            with connection.getresponse() as response:
+                if response.status == 307 and host == "skillenai.com":
+                    if response.getheader("Location") != f"https://{cdn}{path}":
+                        raise SkillenaiError("Unexpected download redirect.")
+                    continue
+                if response.status != 200:
+                    raise SkillenaiError("Download failed.", response.status)
+                # Exclusive publication on the same filesystem avoids replacing a file
+                # or exposing a partial result if a transfer fails.
+                with tempfile.NamedTemporaryFile(dir=output.parent) as stream:
+                    magic = b"PAR1" if path.endswith(".parquet") else b"\x1f\x8b"
+                    total = 0
+                    while chunk := response.read(1024 * 1024):
+                        if not total and not chunk.startswith(magic):
+                            raise SkillenaiError("Unexpected file format.")
+                        total += len(chunk)
+                        if total > 2 * 1024**3:
+                            raise SkillenaiError("Download exceeds 2 GiB.")
+                        stream.write(chunk)
+                    if not total or response.length:
+                        raise SkillenaiError("Incomplete download.")
+                    stream.flush()
+                    os.link(stream.name, output)
+                return
+        finally:
+            connection.close()
