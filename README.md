@@ -6,6 +6,28 @@ A Claude Code skill and Python toolkit for the [Skillenai Data Products API](htt
 
 Install the [Python SDK and CLI](docs/python-client.md) from this checkout with `python -m pip install .`. Run `skillenai --help` for the command list. Public catalog search, dataset metadata and full Open Data downloads require no key.
 
+## Portable agent skills
+
+Use these standalone instructions in clients that load a directory containing `SKILL.md`. The existing Claude Code plugin and its commands stay separate. Choose either installation for overlapping workflows.
+
+| Skill | Use | Access |
+| --- | --- | --- |
+| [skillenai-research](portable/skillenai-research/SKILL.md) | Compare dated labor market evidence | Public |
+| [skillenai-open-data](portable/skillenai-open-data/SKILL.md) | Retrieve a whole public edition | Public |
+| [skillenai-job-search](portable/skillenai-job-search/SKILL.md) | Match individual openings | Key and credits |
+| [skillenai-api](portable/skillenai-api/SKILL.md) | Query filtered pages and analytics | Key and credits |
+
+From a trusted checkout, install the [Python client](docs/python-client.md) for the examples. Review the skill instructions before copying them. The helper works offline and copies only the selected Markdown files. Replace `./agent-skills` with your client's skill directory, then reload the client. Omit the names to install the entire library.
+
+```sh
+python scripts/portable_skills.py check
+python scripts/portable_skills.py install ./agent-skills skillenai-research skillenai-open-data
+```
+
+Try “Save the latest occupation demand edition as Parquet and give me its citation.” If a destination already exists, compare the installed copy with the new version and back up edits before upgrading. Installation refuses to overwrite files. The Python wheel and source distribution provide the client only. Keep a checkout for the skill installer.
+
+The [manifest](portable/manifest.json) records per-skill versions, access, prompts and SHA-256 digests of the exact files. Paths are relative to the manifest. Pin the repository revision when consuming these files. Digests detect drift within the checkout and do not authenticate its publisher. Maintainers should bump the changed skill's version, run `python scripts/portable_skills.py build` and verify the examples with `python -m pytest tests/test_portable_skills.py` before release.
+
 ## What Skillenai Provides
 
 Skillenai indexes and enriches content from across the AI/ML landscape — job postings, blog posts, research papers, news, and social media — then extracts entities, resolves them to a canonical knowledge graph, and exposes the results through a structured API.
