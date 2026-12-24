@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "name": "skillenai-api",
+      "version": "1.0.0",
+      "access": "key",
+      "example": "Use the API to inspect one row of a published occupation demand table.",
+      "description": "Use the Skillenai Data Products CLI or Python SDK to inspect projections, run scoped analytics and query filtered dataset pages.",
+      "path": "skillenai-api/SKILL.md",
+      "sha256": "b542dc32f341406ce17b7851a0cf5b087e3640b094f03422fa036f0e492dca3f"
+    },
+    {
+      "name": "skillenai-job-search",
+      "version": "1.0.0",
+      "access": "key",
+      "example": "Find five remote data analyst postings and flag missing pay.",
+      "description": "Find and compare individual Skillenai job postings using role, location, work model, seniority and salary preferences.",
+      "path": "skillenai-job-search/SKILL.md",
+      "sha256": "b9b8179ce9d19ab373c0824b1d3f28fae836561b783369d346fd995c2ed4b4e0"
+    },
+    {
+      "name": "skillenai-open-data",
+      "version": "1.0.0",
+      "access": "anonymous",
+      "example": "Save the latest occupation demand edition as Parquet and give me its citation.",
+      "description": "Find, download and verify a Skillenai Open Data edition in CSV gzip or Parquet without an API key.",
+      "path": "skillenai-open-data/SKILL.md",
+      "sha256": "9f1a2d16476e099ba6300ff4926169561308061eb509da4d4e86885f508a95ef"
+    },
+    {
+      "name": "skillenai-research",
+      "version": "1.0.0",
+      "access": "anonymous",
+      "example": "What does the latest occupation demand data tell us about hiring?",
+      "description": "Use Skillenai public evidence to answer aggregate labor market questions about skills, hiring demand and pay, with dated citations.",
+      "path": "skillenai-research/SKILL.md",
+      "sha256": "38be568182f9a4aa0bf059a87da6a754da6883dad01512ee6bef2d43e6e162b2"
+    }
+  ]
+}
