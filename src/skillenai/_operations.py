@@ -24,7 +24,7 @@ TALENT = (
 )
 OPERATIONS = {
     "search_catalog": Operation("/api/public/catalog", "Discover public resources", "query", anonymous=True),
-    "get_dataset": Operation("/api/public/datasets/{slug}", "Read citation, terms and download links", anonymous=True),
+    "get_dataset": Operation("/api/public/datasets/{slug}", "Read citation, terms and download links", "edition", anonymous=True),
     "get_health": Operation("/v1/health", "Check API availability", anonymous=True),
     "get_version": Operation("/v1/version", "Read API version"),
     "list_datasets": Operation("/v1/datasets", "List queryable editions and tables"),

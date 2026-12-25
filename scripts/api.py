@@ -9,8 +9,8 @@ only, used to sign one request, and dropped on exit.
 Usage:
     api.py GET /v1/analytics/counts
     api.py POST /v1/jobs/search '{"query":"ML","size":20}'
-    api.py POST /alerts '{"name":"…","source_query":{…}}' --host app
-    api.py GET /v1/jobs/search?seniority=senior --query-file params.json
+    api.py GET /alerts --host app
+    Use agent.py for delegated actions that require confirmation and retry IDs.
 
 The response body is written verbatim to stdout (no key, no debug
 headers). Non-2xx responses still print the body and exit non-zero so
@@ -132,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         resp = requests.request(
-            method, url, headers=headers, json=body, timeout=args.timeout,
+            method, url, headers=headers, json=body, timeout=args.timeout, allow_redirects=False,
         )
     except requests.RequestException as exc:
         # Sanitize: surface only the exception type, never the URL/headers
@@ -140,6 +140,9 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"Request failed: {exc.__class__.__name__}\n")
         return 3
 
+    if 300 <= resp.status_code < 400 or key in resp.text:
+        sys.stderr.write("Unexpected response. Check the operation and host.\n")
+        return 1
     text = resp.text
     if text:
         sys.stdout.write(text)

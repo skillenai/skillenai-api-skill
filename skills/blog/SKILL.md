@@ -14,6 +14,12 @@ This skill lets the user write, edit, and publish posts on the Skillenai blog th
 
 The dashboard editor at `skillenai.com/dashboard/posts` remains the canonical UI for human authors. This skill is a parallel surface for users who prefer to author through Claude.
 
+## Consent and access
+
+Use the operation client in `${CLAUDE_PLUGIN_ROOT}/scripts/agent.py` to inspect permissions with `describe OPERATION_ID`. For public categories, terms, public posts and profiles, use `call` anonymously and skip setup. For viewing your own drafts use content:read. For writes, approve content:write separately and add content:publish where required. Never substitute a browser token. Prefer the [operation client](../../docs/agent-operations.md) for signed actions. Its fixed routes support `--private-output` and `--approve`.
+
+Always obtain author approval for the exact action, text, attachments, audience and timing before a create, edit, upload, publication, unpublication or deletion. Reconfirm changes, including when edits to a public post become immediately visible. Keep drafts private until approved. Verify returned visibility. Never automatically retry a write, print a presigned URL, or send API credentials to an upload destination.
+
 ## Host
 
 The content endpoints live at:
@@ -26,11 +32,11 @@ Same host as the alerts surface. Calls go through the shared wrapper with `--hos
 
 ## Credentials
 
-Every API call goes through the shared wrapper at `${CLAUDE_PLUGIN_ROOT}/scripts/api.py`, which loads the API key in its own process. **The key is never visible to the agent's shell, never in `curl` argv, and never in the conversation transcript.** See [Security](../../README.md#security) in the API skill for the full hard-rule list.
+The legacy authoring examples use the shared wrapper at `${CLAUDE_PLUGIN_ROOT}/scripts/api.py`, which loads the API key in its own process. **The key is never visible to the agent's shell, never in `curl` argv, and never in the conversation transcript.** See [Security](../../README.md#security) in the API skill for the full hard-rule list.
 
 ### First-run check
 
-Before running any flow, verify credentials exist:
+For the keyed legacy examples, verify credentials exist:
 
 ```bash
 [ -n "$API_KEY" ] || [ -f ~/.skillenai/.env ]
