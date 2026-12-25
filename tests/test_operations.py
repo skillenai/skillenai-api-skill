@@ -185,3 +185,15 @@ def test_response_shapes(transport):
     response.status = 201
     response.read.return_value = b'{"id":"example"}'
     assert Client().call("createPost", approved=True, body={"title": "Sample", "category": "example"}) == {"id": "example"}
+
+
+def test_conditional_grants_and_publication_consent():
+    assert "Approval publishes" in describe("createPost")["description"]
+    assert "notifying administrators" in describe("createPost")["description"]
+    for operation in ("updatePost", "deletePost"):
+        guidance = describe(operation)["description"]
+        assert "Published or dated" in guidance and "content:publish" in guidance
+    update = describe("updatePost")["description"]
+    assert "Explicit null unpublishes" in update and "publish immediately" in update
+    assert "assets can be public" in describe("presignUpload")["description"]
+    assert "alerts:spend" in describe("createAlert")["description"]

@@ -490,7 +490,7 @@ Example filter block for `/v1/query/search`:
 
 ## Helper Scripts
 
-The `scripts/` directory (at `${CLAUDE_PLUGIN_ROOT}/scripts/`) contains Python helpers that resolve credentials the same way the wrapper does (env → `~/.skillenai/.env` → plugin `.env` → cwd `.env`). All require `requests` and `python-dotenv` (`pip install requests python-dotenv`).
+Use `scripts/agent.py` for operation IDs with Python 3.10 or newer and no extra dependencies. It uses `SKILLENAI_API_KEY` or the saved plugin key. Install `requests` and `python-dotenv` for the older scripts. Run legacy helpers only in trusted environments because local configuration can affect credentials and destination hosts.
 
 | Script | Purpose |
 |--------|---------|

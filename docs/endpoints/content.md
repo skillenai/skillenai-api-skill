@@ -16,7 +16,7 @@ The data products API lives on `api.skillenai.com`; content CRUD lives on `skill
 X-API-Key: $API_KEY
 ```
 
-All mutation endpoints additionally accept `Authorization: Bearer <JWT>` (browser flow). Agents should default to `X-API-Key`.
+Agent mutations require a key with content:read and content:write. Publishing and unpublishing, changing published_at and editing or deleting published or dated posts also require content:publish. Use the [operation client](../agent-operations.md) to check access. Do not send browser credentials. Keep draft requests local unless remote saving is explicitly approved. A first-time or pending submission notifies administrators and publishes on moderation approval. Confirm that consequence before submission and obtain separate approval for each public upload.
 
 ## Endpoints
 
@@ -136,7 +136,7 @@ Errors:
 
 Patch semantics: only fields you include are touched. `excerpt: null` clears the excerpt. `tags: []` clears all tags. `category: ""` is a 400 (must be a real category).
 
-`published_at` can be set to a past timestamp to back-date a published post, or to a future timestamp to schedule. Setting `null` on a `published` post unpublishes it back to `draft`.
+Omit `published_at` to preserve the current date and visibility. Explicit null unpublishes a published post. A past or current timestamp can publish immediately. A future timestamp preserves current status. Confirm live edits and visibility changes first.
 
 `author_id` is moderator-only — owners cannot reassign their own posts.
 

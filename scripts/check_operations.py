@@ -28,6 +28,9 @@ def project(document):
             for key in ("x-app-grants", "x-app-grant-alternatives", "x-user-confirmation"):
                 if key in op:
                     entry[key] = op[key]
+            # Conditional grants and visibility effects depend on current state.
+            if "x-user-confirmation" in op or path.startswith("/api/backend/alerts"):
+                entry["description"] = op["description"]
             for arg in op.get("parameters", []):
                 if arg["in"] == "query":
                     entry.setdefault("query", []).append(arg["name"])
