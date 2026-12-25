@@ -53,7 +53,7 @@
       "example": "Check whether I have a saved fit analysis before spending credits on this job.",
       "description": "Estimate or analyze one job against the owner’s active résumé profile and preferences, including saved Skillenai fit results.",
       "path": "skillenai-job-fit/SKILL.md",
-      "sha256": "ad96c42e7c5347477483dcdba272a3fb4da2d12e78c4e2bcfad8dcc765cb4fe2"
+      "sha256": "e7cae8547db182902858b78c0ed99607ee90ef33f855b1bca89d8da6b423b5aa"
     },
     {
       "name": "skillenai-job-search",
@@ -98,7 +98,7 @@
       "example": "Check my résumé against a platform engineer role without saving a copy.",
       "description": "Review a résumé against a target role, analyze career context or score a saved Skillenai Studio variant.",
       "path": "skillenai-resume/SKILL.md",
-      "sha256": "8d8888ec101b906ad5aac54950c6892e34372d43b6ff124ab6ce069cbab7ca51"
+      "sha256": "ff084ca4d8881c45fc73c6f8b2084bfc09ad91f9af3b8ea06840de025ae9737e"
     },
     {
       "name": "skillenai-salary",

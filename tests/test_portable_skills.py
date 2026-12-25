@@ -194,3 +194,12 @@ def test_workflow_contract(suffix, operation, guard):
         assert "getAgentUsage" in text and "Never automatically retry" in text
     if suffix in {"job-fit", "applications"}:
         assert "jobs:search" in text and "one day" in text
+
+
+def test_estimate_and_scoring_consent():
+    fit = (LIBRARY / "skillenai-job-fit/SKILL.md").read_text()
+    assert fit.index("For an estimate only, stop") < fit.index("getAgentUsage")
+    assert "organization allowance separately" in fit
+    resume = (LIBRARY / "skillenai-resume/SKILL.md").read_text()
+    assert "only `resume:read` for a quote" in resume
+    assert resume.index("storage of a draft snapshot and report") < resume.index("scoreResumeFree")
