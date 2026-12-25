@@ -96,7 +96,8 @@ def test_examples(skill, tmp_path, monkeypatch):
     requests = []
     saves = []
 
-    def request(host, path, payload, key):
+    def request(host, path, payload, key, *, method):
+        assert method == ("POST" if payload else "GET")
         requests.append((host, path, key))
         if payload:
             body = json.loads(payload)

@@ -11,20 +11,11 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlencode
 
+from ._contract import Object, SkillenaiError, check_body, describe, target
 from ._operations import OPERATIONS
-
-Object = dict[str, Any]
 _USER_AGENT = "skillenai-python"
 _MAX_JSON = 32 * 1024 * 1024
 _TRANSIENT = {429, 502, 503, 504}
-
-
-class SkillenaiError(Exception):
-    """A public error with no response body, request parameters or credential."""
-
-    def __init__(self, message: str, status: int | None = None):
-        self.status = status
-        super().__init__(message)
 
 
 def _credential(explicit: str | None) -> str:
@@ -40,10 +31,16 @@ def _credential(explicit: str | None) -> str:
     return key
 
 
-def _request(host: str, target: str, body: bytes | None, key: str | None) -> Object:
+def _request(host: str, target: str, body: bytes | None, key: str | None, *,
+             method: str, bearer: bool = False, retry_id: str | None = None) -> Object | list | None:
     headers = {"Accept": "application/json", "User-Agent": _USER_AGENT}
     if key:
-        headers["X-API-Key"] = key
+        if bearer:
+            headers["Authorization"] = "Bearer " + key
+        else:
+            headers["X-API-Key"] = key
+    if retry_id:
+        headers["Idempotency-Key"] = retry_id
     if body is not None:
         headers["Content-Type"] = "application/json"
     # Direct HTTPS with default certificate verification. No redirects, ambient
@@ -52,16 +49,18 @@ def _request(host: str, target: str, body: bytes | None, key: str | None) -> Obj
         connection = HTTPSConnection(host, timeout=30)
         wait = 1
         try:
-            connection.request("POST" if body is not None else "GET", target, body, headers)
+            connection.request(method, target, body, headers)
             with connection.getresponse() as response:
                 status = response.status
-                if status == 200:
+                if status == 204:
+                    return None
+                if status in {200, 201}:
                     data = response.read(_MAX_JSON + 1)
                     if len(data) > _MAX_JSON or response.length:
                         raise SkillenaiError("Incomplete or oversized JSON response.")
                     result = json.loads(data.decode("utf-8"))
                     encoded = json.dumps(result, allow_nan=False)
-                    if not isinstance(result, dict) or (key and key in encoded):
+                    if not isinstance(result, (dict, list)) or (key and key in encoded):
                         raise SkillenaiError("Unexpected response.")
                     return result
                 retry_after = response.getheader("Retry-After")
@@ -75,7 +74,7 @@ def _request(host: str, target: str, body: bytes | None, key: str | None) -> Obj
             raise SkillenaiError("Invalid response.") from None
         finally:
             connection.close()
-        if key or body is not None or attempt or status not in _TRANSIENT:
+        if key or method != "GET" or attempt or status not in _TRANSIENT:
             raise SkillenaiError("Request failed.", status)
         time.sleep(wait)
     raise AssertionError("unreachable")
@@ -84,8 +83,52 @@ def _request(host: str, target: str, body: bytes | None, key: str | None) -> Obj
 class Client:
     """Keys are resolved lazily. Anonymous calls never load credentials."""
 
-    def __init__(self, api_key: str | None = None):
+    def __init__(self, api_key: str | None = None, *, app_token: str | None = None):
         self._key = api_key
+        self._token = app_token
+
+    def call(self, operation: str, *, params: Object | None = None, body: Object | None = None,
+             approved: bool = False, authenticated: bool = False,
+             idempotency_key: str | None = None) -> Object | list | None:
+        """Call one reviewed operation. Only set approved after explicit user consent."""
+        op = describe(operation)
+        if op["approvalRequired"] and approved is not True:
+            raise SkillenaiError("Review the operation, cost and consequences with the owner first.")
+        if params is not None and not isinstance(params, dict):
+            raise SkillenaiError("Expected a parameter object.")
+        security = op["security"]
+        anonymous = not security or ({} in security and authenticated is False)
+        if type(authenticated) is not bool or (authenticated and not security):
+            raise SkillenaiError("Unsupported authentication choice.")
+        if anonymous and operation == "listPosts" and params and params.get("mine"):
+            raise SkillenaiError("Choose authenticated access to read your own posts.")
+        try:
+            route = target(operation, op, dict(params or {}))
+            check_body(operation, op, body, idempotency_key)
+            payload = json.dumps(body, ensure_ascii=False, allow_nan=False).encode() if body is not None else None
+        except (TypeError, ValueError, RecursionError):
+            raise SkillenaiError("Invalid request.") from None
+        credential = None
+        bearer = False
+        if not anonymous:
+            product = op["path"].startswith("/v1/")
+            if self._token is not None and not product:
+                if not any("AppOAuth" in s for s in security):
+                    raise SkillenaiError("This operation cannot use an app token.")
+                if not isinstance(self._token, str) or not re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", self._token):
+                    raise SkillenaiError("Invalid app access token.")
+                credential, bearer = self._token, True
+            else:
+                if not any(("SkillenaiKey" if product else "AppKey") in s for s in security):
+                    raise SkillenaiError("Unsupported key authentication.")
+                credential = self._data_key() if product else _credential(self._key)
+        return _request(op["server"].removeprefix("https://"), route, payload, credential,
+                        method=op["method"], bearer=bearer, retry_id=idempotency_key)
+
+    def _data_key(self) -> str:
+        if self._token is not None and self._key is None:
+            raise SkillenaiError("Supply a separate Data Products key.")
+        return _credential(self._key)
 
     def _call(self, name: str, segment: str = "", *, body: Object | None = None,
               **params: Any) -> Object:
@@ -116,13 +159,16 @@ class Client:
         except (TypeError, ValueError, RecursionError):
             raise SkillenaiError("Invalid JSON request.") from None
         host = "skillenai.com" if path.startswith("/api/public/") else "api.skillenai.com"
-        return _request(host, path, payload, None if op.anonymous else _credential(self._key))
+        result = _request(host, path, payload, None if op.anonymous else self._data_key(), method=op.method)
+        if not isinstance(result, dict):
+            raise SkillenaiError("Unexpected response.")
+        return result
 
     def search_catalog(self, query: str | None = None) -> Object:
         return self._call("search_catalog", query=query)
 
-    def get_dataset(self, slug: str) -> Object:
-        return self._call("get_dataset", slug)
+    def get_dataset(self, slug: str, *, edition: str | None = None) -> Object:
+        return self._call("get_dataset", slug, edition=edition)
 
     def get_health(self) -> Object:
         return self._call("get_health")
@@ -189,17 +235,20 @@ class Client:
         return self._call("query_search", body={"query": query, "indices": indices})
 
     def download(self, slug: str, output: str | Path, *,
-                 format: Literal["csv.gz", "parquet"] = "csv.gz") -> Object:
-        """Save the latest edition to a new file and return its public metadata."""
+                 format: Literal["csv.gz", "parquet"] = "csv.gz", edition: str | None = None) -> Object:
+        """Save the selected edition to a new file and return its public metadata."""
         if format not in ("csv.gz", "parquet"):
             raise SkillenaiError("Unsupported download format.")
-        metadata = self.get_dataset(slug)
+        metadata = self.get_dataset(slug, edition=edition)
         url = metadata.get("csvGzip" if format == "csv.gz" else "parquet")
         prefix = f"https://skillenai.com/data/datasets/{slug}/"
         suffix = f"/downloads/data.{format}"
         if not isinstance(url, str) or not url.startswith(prefix) or not url.endswith(suffix):
             raise SkillenaiError("Unexpected download URL.")
-        edition = url[len(prefix):-len(suffix)]
+        selected = url[len(prefix):-len(suffix)]
+        if edition is not None and edition != selected:
+            raise SkillenaiError("Unexpected download edition.")
+        edition = selected
         if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", edition):
             raise SkillenaiError("Invalid edition.")
         path = f"/releases/{slug}/{edition}/data.{format}"

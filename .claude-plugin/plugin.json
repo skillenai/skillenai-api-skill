@@ -1,7 +1,7 @@
 {
   "name": "skillenai",
-  "version": "0.10.0",
-  "description": "Skillenai Claude plugin \u2014 query the Data Products API, find jobs, and author blog posts using your Skillenai API key",
+  "version": "0.11.0",
+  "description": "Research public Skillenai data, query Data Products and use delegated Next, alert and publishing operations",
   "author": {
     "name": "Jared Rand",
     "url": "https://github.com/chiefastro"

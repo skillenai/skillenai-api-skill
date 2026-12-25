@@ -12,13 +12,9 @@ The data products API lives on `api.skillenai.com`; alerts CRUD lives on `skille
 
 ## Authentication
 
-Pass the same API key you would use for `api.skillenai.com`:
+Use a verified owner's API key with alerts:read. Add alerts:write for changes. Previews, active delivery and immediate runs also require alerts:spend and a separate app spending limit. The key can manage its own alerts and must use the verified creator's email. For external OAuth or account-managed alerts, use [Alerts](https://skillenai.com/dashboard/alerts).
 
-```
-X-API-Key: $API_KEY
-```
-
-All alerts endpoints also accept `Authorization: Bearer <JWT>` (browser flow). Agents should default to `X-API-Key` — no login round-trip required.
+Use [the operation client](../agent-operations.md) to confirm each change, recipient, cadence and cost. Check `getAgentUsage` before spending. Both `previewAlert` and `runAlert` require a fresh UUID in `Idempotency-Key`. Supply it as `idempotency_key` alongside the request body or path parameters. Never retry automatically.
 
 ## Endpoints
 
@@ -34,7 +30,7 @@ All alerts endpoints also accept `Authorization: Bearer <JWT>` (browser flow). A
 
 ## Source query
 
-`source_query` is **any** Data Products API endpoint the caller's key can hit. The scheduled run authorises and bills against that key exactly like a direct call would.
+Choose an eligible query from the [public schema](https://skillenai.com/openapi.json). Athena supports preview only. Scheduled queries can consume credits even when no new rows are eligible for delivery.
 
 ```json
 {
@@ -52,7 +48,7 @@ Good choices: `/v1/jobs/search`, `/v1/query/search`, `/v1/analytics/skills-by-ro
 
 ## Delivery config
 
-Only `email` is supported today:
+For agent delivery use the verified account email. The address below is illustrative.
 
 ```json
 {
@@ -122,13 +118,13 @@ Finalize the alert. The response is an `AlertInfo` row.
   },
   "delivery_config": {"channel": "email", "target": "alerts@example.com"},
   "schedule_cadence_seconds": 86400,
-  "is_active": true
+  "is_active": false
 }
 ```
 
 - `name` — required for a readable email subject. Empty `name` works but the subject will fall back to the raw query.
 - `schedule_cadence_seconds` — interval between runs. Minimum is tier-gated.
-- `is_active` — defaults to `true`. Set `false` to pause.
+- `is_active` — defaults to true on the server. Always specify false to start paused. Confirm recurring delivery separately before activating.
 
 ### Response (201)
 
@@ -136,11 +132,11 @@ Same `AlertInfo` schema used by `GET /alerts/{id}` — includes `id`, `name`, `s
 
 ## POST /alerts/{id}/run
 
-Trigger an ad-hoc run. Returns immediately — the query runs asynchronously. Use this to smoke-test delivery without waiting for the schedule.
+Trigger an ad-hoc run. Returns immediately — the query runs asynchronously. Confirm delivery and schedule changes first. Acknowledgment means the request was queued.
 
 - Response is the updated `AlertInfo` with `next_run_at` advanced to `now + schedule_cadence_seconds`.
 - `last_run_at` updates once the run finishes (typically 30–60s). Poll `GET /alerts/{id}` to see when it advances.
-- Returns `502` if the alert is already running — retry in a few seconds.
+- After a 502 or timeout check next_run_at, receipts and last_error. The schedule may have advanced even if enqueueing failed.
 - Returns `400` if `is_active` is `false`.
 
 ## GET /alerts, GET /alerts/{id}, PATCH /alerts/{id}, DELETE /alerts/{id}
@@ -158,6 +154,7 @@ All errors follow the standard envelope:
 Common cases:
 
 - `401 unauthorized` — missing or invalid API key.
-- `403 forbidden` — the caller has no active API key. Message: *"An active API key is required before creating alerts."*
+- `402` requires budget or plan review.
+- `403` requires checking ownership, grants and recipient eligibility.
 - `400 bad_request` — schema violations, unsupported delivery channel.
 - `502 bad_gateway` — upstream data API query failed (preview) or the alert is currently running (run).

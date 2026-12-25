@@ -1,0 +1,199 @@
+"""Offline projection, consent and transport checks for every public operation."""
+import io
+import json
+import re
+from unittest.mock import MagicMock
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+from skillenai import Client, SkillenaiError, describe
+from skillenai._operations import OPERATIONS
+from skillenai.cli import main
+
+
+KEY = "example_local_fixture"
+TOKEN = "local.fixture.token"
+RETRY = "11223344-1122-4455-9911-112233445566"
+IDS = describe()
+
+
+@pytest.fixture(autouse=True)
+def transport(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("SKILLENAI_API_KEY", KEY)
+    monkeypatch.setenv("APP_URL", "https://example.invalid")
+    monkeypatch.setenv("API_URL", "https://example.invalid")
+    monkeypatch.delenv("SKILLENAI_APP_TOKEN", raising=False)
+    mock = MagicMock()
+    response = mock.return_value.getresponse.return_value
+    response.__enter__.return_value = response
+    response.status = 200
+    response.length = 0
+    response.getheader.return_value = None
+    response.read.return_value = b'{"ok":true}'
+    monkeypatch.setattr("skillenai.client.HTTPSConnection", mock)
+    monkeypatch.setattr("skillenai.client.time.sleep", MagicMock())
+    return mock
+
+
+def request(op):
+    """Synthetic values exercise transport shape, not server business validation."""
+    result = {"params": {k: "example" for k in re.findall(r"{(\w+)}", op["path"])}}
+    for k in op.get("requiredQuery", []):
+        result["params"][k] = "example"
+    if "confirmed" in op.get("query", []):
+        result["params"]["confirmed"] = True
+    if "requiredBody" in op:
+        result["body"] = dict.fromkeys(op["requiredBody"], True)
+        if op["path"].endswith("/alerts"):
+            result["body"]["is_active"] = False
+    if op.get("idempotencyKey"):
+        result["idempotency_key"] = RETRY
+    return result
+
+
+@pytest.mark.parametrize("name", IDS)
+def test_operation(name, transport, monkeypatch, capsys, tmp_path):
+    op = IDS[name]
+    payload = request(op)
+    cmd = ["call", name, "--stdin"]
+    if op["method"] != "GET" or (op["path"].startswith("/v1/") and name != "getHealth"):
+        with pytest.raises(SkillenaiError):
+            Client().call(name, **payload)
+        cmd.append("--approve")
+    if name == "presignUpload":
+        cmd += ["--private-output", str(tmp_path / "signed")]
+    if op.get("idempotencyKey"):
+        with pytest.raises(SkillenaiError):
+            Client().call(name, approved=True, **{**payload, "idempotency_key": "invalid"})
+    transport.assert_not_called()
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+    assert main(cmd) == 0
+    output = capsys.readouterr()
+    if name == "presignUpload":
+        assert not output.out
+        assert (tmp_path / "signed").stat().st_mode & 0o777 == 0o600
+    else:
+        assert json.loads(output.out) == {"ok": True}
+    assert transport.call_count == 1
+    method, path, body, headers = transport.return_value.request.call_args.args
+    assert transport.call_args.args[0] == ("api.skillenai.com" if op["path"].startswith("/v1/") else "skillenai.com")
+    assert method == op["method"] and urlsplit(path).path == op["path"].format(**payload["params"])
+    assert (json.loads(body) if body else None) == payload.get("body")
+    assert headers.get("Idempotency-Key") == payload.get("idempotency_key")
+    assert headers.get("X-API-Key") == (KEY if op["security"] and {} not in op["security"] else None)
+    assert "Authorization" not in headers and KEY not in path
+    if any("AppOAuth" in scheme for scheme in op["security"]):
+        Client(app_token=TOKEN).call(name, approved=True, authenticated=True, **payload)
+        headers = transport.return_value.request.call_args.args[3]
+        assert headers["Authorization"] == "Bearer " + TOKEN and "X-API-Key" not in headers
+    elif op["security"]:
+        with pytest.raises(SkillenaiError):
+            Client(app_token=TOKEN).call(name, approved=True, **payload)
+        assert transport.call_count == 1
+
+
+def test_discovery_and_legacy_alignment(transport):
+    assert len(IDS) == 79
+    for name, op in OPERATIONS.items():
+        first, *rest = name.split("_")
+        record = describe(first + "".join(x.title() for x in rest))
+        assert (record["method"], record["path"]) == (op.method, op.path)
+        assert record.get("query", []) == op.query.split()
+        assert op.anonymous == (not record["security"])
+    assert len(describe("getAgentUsage")["x-app-grant-alternatives"]) == 4
+    assert sum("x-user-confirmation" in o for o in IDS.values()) == 6
+    assert describe("publishPost")["x-user-confirmation"]["required"] is True
+    describe("getAgentUsage")["security"].clear()
+    assert describe("getAgentUsage")["security"]
+    transport.assert_not_called()
+
+
+def test_anonymous_and_optional_posts(transport, monkeypatch):
+    monkeypatch.delenv("SKILLENAI_API_KEY")
+    Client().get_dataset("example", edition="v1")
+    assert transport.return_value.request.call_args.args[1] == "/api/public/datasets/example?edition=v1"
+    Client(app_token=TOKEN).call("getPost", params={"reference": "public"})
+    assert "Authorization" not in transport.return_value.request.call_args.args[3]
+    with pytest.raises(SkillenaiError):
+        Client().call("listPosts", params={"mine": True})
+    Client(api_key=KEY).call("listPosts", params={"mine": True}, authenticated=True)
+    assert transport.return_value.request.call_args.args[3]["X-API-Key"] == KEY
+    with pytest.raises(SkillenaiError):
+        Client(app_token=TOKEN).list_datasets()
+
+
+def test_no_key_or_credential_echo(transport, capsys, monkeypatch):
+    monkeypatch.setenv("SKILLENAI_APP_TOKEN", TOKEN)
+    transport.return_value.getresponse.return_value.read.return_value = json.dumps({"value": TOKEN}).encode()
+    assert main(["call", "listInterviews", "--oauth"]) == 2
+    assert TOKEN not in str(capsys.readouterr())
+    assert main(["call", "listAlerts", "--oauth"]) == 2
+    assert main(["call", "presignUpload", "--approve"]) == 2
+    assert transport.call_count == 1
+
+
+@pytest.mark.parametrize("name,params", [
+    ("getResearchReport", {}), ("getDataset", {"slug": "../private"}),
+    ("getDataset", {"slug": "abc", "key": KEY}), ("deleteTextInterview", {"session_id": "abc"}),
+    ("getTalentAggregation", {"endpoint_name": "endpoints"}),
+    ("queryDataset", {"slug": "test", "offset": 5}),
+    ("getPost", {"reference": "foo%2Fbar"}), ("https://example.invalid", {}),
+])
+def test_reject_unknown_input(transport, name, params):
+    with pytest.raises(SkillenaiError):
+        Client().call(name, params=params, approved=True)
+    transport.assert_not_called()
+
+
+def test_confirmation_and_retry(transport):
+    client = Client()
+    for op in ("sendInterviewTurn", "analyzeJobFit", "scoreResume", "createAlert"):
+        args = request(IDS[op])
+        if op == "createAlert":
+            del args["body"]["is_active"]
+        else:
+            args["body"]["confirmed"] = "true"
+        with pytest.raises(SkillenaiError):
+            client.call(op, approved=True, **args)
+    transport.assert_not_called()
+    client.call("getAgentUsage", params={"retry_id": RETRY})
+    assert parse_qs(urlsplit(transport.return_value.request.call_args.args[1]).query) == {"retry_id": [RETRY]}
+
+
+@pytest.mark.parametrize("status", [301, 307, 401, 402, 403, 409, 413, 429, 503])
+def test_no_paid_replay(status, transport, monkeypatch, capsys):
+    response = transport.return_value.getresponse.return_value
+    response.status = status
+    response.read.return_value = KEY.encode()
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(request(IDS["sendInterviewTurn"]))))
+    assert main(["call", "sendInterviewTurn", "--stdin", "--approve"]) == 1
+    out = capsys.readouterr()
+    assert not out.out and KEY not in out.err and json.loads(out.err)["status"] == status
+    if status in {402, 413}:
+        assert "hint" in json.loads(out.err)
+    assert transport.call_count == 1
+
+
+def test_response_shapes(transport):
+    response = transport.return_value.getresponse.return_value
+    response.read.return_value = b'[{"id":1}]'
+    assert Client().call("listInterviews") == [{"id": 1}]
+    response.status = 204
+    assert Client().call("deleteAlert", params={"alert_id": "example"}, approved=True) is None
+    response.status = 201
+    response.read.return_value = b'{"id":"example"}'
+    assert Client().call("createPost", approved=True, body={"title": "Sample", "category": "example"}) == {"id": "example"}
+
+
+def test_conditional_grants_and_publication_consent():
+    assert "Approval publishes" in describe("createPost")["description"]
+    assert "notifying administrators" in describe("createPost")["description"]
+    for operation in ("updatePost", "deletePost"):
+        guidance = describe(operation)["description"]
+        assert "Published or dated" in guidance and "content:publish" in guidance
+    update = describe("updatePost")["description"]
+    assert "Explicit null unpublishes" in update and "publish immediately" in update
+    assert "assets can be public" in describe("presignUpload")["description"]
+    assert "alerts:spend" in describe("createAlert")["description"]

@@ -1,5 +1,6 @@
-"""Skillenai public research and Data Products client."""
+"""Skillenai public research, Data Products and delegated app client."""
 
-from .client import Client, SkillenaiError
+from ._contract import SkillenaiError, describe
+from .client import Client
 
-__all__ = ["Client", "SkillenaiError"]
+__all__ = ["Client", "SkillenaiError", "describe"]

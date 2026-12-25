@@ -1,6 +1,6 @@
 # Skillenai API Skill
 
-A Claude Code skill and Python toolkit for the [Skillenai Data Products API](https://api.skillenai.com) — labor market intelligence covering skills, jobs, trends, and entity analytics across the AI/ML ecosystem.
+A Claude Code plugin and Python toolkit for public research, Data Products and delegated Next workflows including resume analysis, job fit, career planning and mock interviews.
 
 ## Python client and command line
 
@@ -42,14 +42,15 @@ Skillenai indexes and enriches content from across the AI/ML landscape — job p
 
 ## Quick Start
 
-1. **Register** at [skillenai.com](https://skillenai.com) and verify your email
-2. **Create an API key** in the dashboard — it will look like `skn_live_...`
-3. **Make your first request:**
+Start with [operation discovery](docs/agent-operations.md). These examples run from the checkout with Python 3.10 or newer. They need no key.
 
-```bash
-curl -s -H "X-API-Key: skn_live_your_key_here" \
-  "https://api.skillenai.com/v1/analytics/counts" | python3 -m json.tool
+```sh
+python scripts/agent.py describe analyzeJobFit
+python scripts/agent.py search-catalog --query occupation
+printf '%s' '{"params":{"kind":"skill","query":"Python"}}' | python scripts/agent.py call searchResearch --stdin
 ```
+
+The [account guide](docs/authentication.md) covers hosted registration and plan selection, the plugin device flow, manual keys and app OAuth. The owner controls permissions, budgets and payments separately.
 
 See [docs/getting-started.md](docs/getting-started.md) for the full walkthrough.
 
@@ -85,17 +86,7 @@ The recommended path is the in-skill OAuth flow:
 
 This opens the Skillenai activation page in your browser, you sign in (or sign up) and click **Allow**, and the issued key is written to `~/.skillenai/.env` with mode 0600. The key is never printed to the terminal or to the conversation transcript — the agent only sees a `✓ Authorized` confirmation.
 
-Behind the scenes the skill calls the API through `scripts/api.py`, which loads `~/.skillenai/.env` in its own process and signs requests with `X-API-Key`. The agent's shell never sees the key, so it can't be accidentally echoed, logged, or shown in `ps`.
-
-If you'd rather set it up by hand (e.g. you already have a key from the dashboard, or you're scripting against the API outside the plugin):
-
-```bash
-mkdir -p ~/.skillenai
-printf 'API_KEY=skn_live_your_key_here\n' > ~/.skillenai/.env
-chmod 600 ~/.skillenai/.env
-```
-
-Or export it in your shell profile: `export API_KEY=skn_live_...`. Credentials resolve with the same precedence in every entry point: shell env → `~/.skillenai/.env` → plugin-local `.env` → cwd `.env`.
+Use `scripts/agent.py` for reviewed operation IDs. It loads `SKILLENAI_API_KEY` or the saved plugin key when needed. Legacy analysis scripts and the raw `scripts/api.py` wrapper can also read `API_KEY`, local configuration and custom hosts. Run them only in trusted environments.
 
 Get an API key by registering at [skillenai.com](https://skillenai.com).
 

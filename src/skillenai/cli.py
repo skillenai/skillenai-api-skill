@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from typing import NoReturn
 
 from ._operations import OPERATIONS
-from .client import Client, SkillenaiError
+from ._contract import SkillenaiError, describe
+from .client import Client
 
 
 class _Parser(argparse.ArgumentParser):
@@ -19,13 +21,25 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser() -> _Parser:
     parser = _Parser(prog="skillenai", allow_abbrev=False,
-                     description="Public research and Data Products. Keyed calls may cost credits.")
+                     description="Public research, Data Products and delegated app actions. Check costs first.")
     commands = parser.add_subparsers(required=True, metavar="command")
+    inspect = commands.add_parser("describe", allow_abbrev=False, help="Show operations and permissions offline")
+    inspect.set_defaults(operation="describe")
+    inspect.add_argument("id", nargs="?", help="Public operation ID")
+    call = commands.add_parser("call", allow_abbrev=False, help="Run one public operation ID")
+    call.set_defaults(operation="call")
+    call.add_argument("id", help="Operation ID from describe")
+    call.add_argument("--stdin", action="store_true", help="Read one object with params, body and/or idempotency_key")
+    call.add_argument("--approve", action="store_true", help="Owner approved this exact action, cost and effects")
+    call.add_argument("--authenticated", action="store_true", help="Use credentials for an optional public post read")
+    call.add_argument("--oauth", action="store_true", help="Use SKILLENAI_APP_TOKEN for a supported app operation")
+    call.add_argument("--private-output", help="Save response to a new owner-only file instead of stdout")
     download = commands.add_parser("download", allow_abbrev=False,
-                                   help="[public] Save the latest CSV gzip or Parquet file")
+                                   help="[public] Save a CSV gzip or Parquet file")
     download.set_defaults(operation="download")
     download.add_argument("slug")
     download.add_argument("--output", required=True, help="New file to create")
+    download.add_argument("--edition", help="Pin an exact edition")
     download.add_argument("--format", choices=["csv.gz", "parquet"], default="csv.gz")
     for name, operation in OPERATIONS.items():
         access = "public" if operation.anonymous else "key"
@@ -54,17 +68,59 @@ def _parser() -> _Parser:
     return parser
 
 
+def _call(args: dict):
+    request = json.load(sys.stdin) if args["stdin"] else {}
+    if not isinstance(request, dict) or request.keys() - {"params", "body", "idempotency_key"}:
+        raise SkillenaiError("Use params, body and idempotency_key only.")
+    token = None
+    if args["oauth"]:
+        op = describe(args["id"])
+        if not any("AppOAuth" in s for s in op["security"]):
+            raise SkillenaiError("This operation cannot use an app token.")
+        token = os.environ.get("SKILLENAI_APP_TOKEN")
+        if not token:
+            raise SkillenaiError("Missing SKILLENAI_APP_TOKEN.")
+    return Client(app_token=token).call(
+        args["id"], approved=args["approve"], authenticated=args["authenticated"] or args["oauth"], **request
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
+    name = None
     try:
         args = vars(_parser().parse_args(argv))
         name = args.pop("operation")
-        if args.pop("stdin", False):
-            args["body"] = json.load(sys.stdin)
-        result = Client().download(**args) if name == "download" else Client()._call(name, **args)
+        if name == "describe":
+            result = describe(args["id"])
+        elif name == "call":
+            if args["private_output"]:
+                # Check that the destination is new before dispatching any action.
+                fd = os.open(args["private_output"], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                    json.dump(_call(args), stream, sort_keys=True, allow_nan=False)
+                return 0
+            if args["id"] == "presignUpload":
+                raise SkillenaiError("Use --private-output for the private upload URL.")
+            result = _call(args)
+        else:
+            if args.pop("stdin", False):
+                args["body"] = json.load(sys.stdin)
+            result = Client().download(**args) if name == "download" else Client()._call(name, **args)
         print(json.dumps(result, sort_keys=True, allow_nan=False))
         return 0
     except SkillenaiError as exc:
         error = {"error": str(exc), "status": exc.status}
+        if name == "call":
+            hints = {
+                401: "Check the credential and audience.",
+                402: "Review the owner's credit limit, receipt and plan. Do not retry automatically.",
+                403: "Check the approved grants, prerequisites and resource ownership.",
+                409: "Check current state and receipts before requesting fresh confirmation.",
+                413: "Reduce the request size. Interview POSTs accept up to 65536 bytes.",
+                429: "Wait for capacity. Check receipts before any further action.",
+            }
+            if exc.status in hints:
+                error["hint"] = hints[exc.status]
         code = 1 if exc.status is not None else 2
     except (OSError, ValueError, RecursionError):
         error = {"error": "Invalid input or output.", "status": None}
