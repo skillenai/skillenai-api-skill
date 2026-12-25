@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from skillenai import Client, cli
+from skillenai import Client, cli, describe
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = ROOT / "portable"
@@ -78,7 +78,7 @@ def test_rebuild_and_mismatch(checkout):
 
 
 @pytest.mark.parametrize("field,invalid", [("name", "wrong"), ("description", " "),
-                                           ("version", "1"), ("example", "")])
+                                           ("version", "1"), ("example", ""), ("access", "admin")])
 def test_lint_invalid_metadata(checkout, field, invalid):
     item = SKILLS[0]
     path = checkout / "portable" / item["path"]
@@ -96,10 +96,15 @@ def test_examples(skill, tmp_path, monkeypatch):
     requests = []
     saves = []
 
-    def request(host, path, payload, key, *, method):
+    def request(host, path, payload, key, *, method, bearer=False, retry_id=None):
         assert method == ("POST" if payload else "GET")
         requests.append((host, path, key))
-        if payload:
+        assert bearer == (key == "synthetic-token")
+        if path.endswith("/offers/compare"):
+            terms = json.loads(payload)
+            assert terms["confirmed"] is True and terms["currency"] == "USD"
+            assert terms["second"]["base_minor"] - terms["first"]["base_minor"] * 12 == 400000
+        elif payload:
             body = json.loads(payload)
             assert body["query"].strip() and 1 <= body["size"] <= 100
         return {"parquet": "https://skillenai.com/data/datasets/occupation-demand/v1/downloads/data.parquet"}
@@ -130,11 +135,62 @@ def test_examples(skill, tmp_path, monkeypatch):
                 words = words[4:]
             assert words[0] == "skillenai"
             assert cli.main(words[1:]) == 0
+            if skill["access"] == "app":
+                output = words.index("--private-output") + 1
+                private = tmp_path / words[output]
+                assert private.is_file() and not private.stat().st_mode & 0o077
+                words[output] = "oauth.json"
+                monkeypatch.setenv("SKILLENAI_APP_TOKEN", "synthetic-token")
+                if "--stdin" in words:
+                    monkeypatch.setattr("sys.stdin", io.StringIO(shlex.split(command)[2]))
+                assert cli.main(words[1:] + ["--oauth"]) == 0
+                assert requests[-1] == (*requests[-2][:2], "synthetic-token")
+                assert requests[-2][-1] == "synthetic"
     assert requests
     for host, path, key in requests:
         if skill["access"] == "anonymous":
             assert host == "skillenai.com" and path.startswith("/api/public/") and key is None
+        elif skill["access"] == "app":
+            assert host == "skillenai.com" and path.startswith("/api/backend/")
+            assert key in {"synthetic", "synthetic-token"}
         else:
             assert host == "api.skillenai.com" and path.startswith("/v1/") and key == "synthetic"
     if skill["name"] == "skillenai-open-data":
         assert saves[0][1:] == ("/releases/occupation-demand/v1/data.parquet", Path("demand.parquet"))
+
+
+def test_public_coverage_matrix():
+    readme = (ROOT / "README.md").read_text()
+    coverage = {
+        "anonymous": {"research", "open-data", "employer-research"},
+        "key": {"api", "job-search", "talent-graph"},
+        "app": {"applications", "career-planning", "interview", "job-fit", "learning", "resume", "salary"},
+    }
+    for access, expected in coverage.items():
+        assert {s["name"] for s in SKILLS if s["access"] == access} == {
+            "skillenai-" + suffix for suffix in expected}
+    for skill in SKILLS:
+        assert readme.count(f'[{skill["name"]}](portable/{skill["path"]})') == 1
+        assert len(skill["example"].split()) >= 6
+
+
+@pytest.mark.parametrize("suffix,operation,guard", [
+    ("applications", "trackJob", "already_applied"),
+    ("career-planning", "updateCareerDirection", "confirm_clears"),
+    ("interview", "sendInterviewTurn", "original credential"),
+    ("job-fit", "analyzeJobFit", "original credential"),
+    ("learning", "saveLearningPath", "reciprocal matches"),
+    ("resume", "scoreResume", "scoreResumeFree"),
+    ("salary", "compareOffers", "unknown"),
+    ("talent-graph", "getTalentAggregation", "suppressed"),
+    ("employer-research", "getResearchReport", "canonical URL"),
+])
+def test_workflow_contract(suffix, operation, guard):
+    text = (LIBRARY / ("skillenai-" + suffix) / "SKILL.md").read_text()
+    assert operation in text and guard in text
+    for scope in describe(operation).get("x-app-grants", []):
+        assert scope in text
+    if suffix in {"interview", "job-fit", "resume"}:
+        assert "getAgentUsage" in text and "Never automatically retry" in text
+    if suffix in {"job-fit", "applications"}:
+        assert "jobs:search" in text and "one day" in text

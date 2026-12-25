@@ -16,6 +16,17 @@ Use these standalone instructions in clients that load a directory containing `S
 | [skillenai-open-data](portable/skillenai-open-data/SKILL.md) | Retrieve a whole public edition | Public |
 | [skillenai-job-search](portable/skillenai-job-search/SKILL.md) | Match individual openings | Key and credits |
 | [skillenai-api](portable/skillenai-api/SKILL.md) | Query filtered pages and analytics | Key and credits |
+| [skillenai-employer-research](portable/skillenai-employer-research/SKILL.md) | Verify dated company signals | Public |
+| [skillenai-talent-graph](portable/skillenai-talent-graph/SKILL.md) | Trace aggregate career flows | Key and credits |
+| [skillenai-resume](portable/skillenai-resume/SKILL.md) | Analyze experience and score a Studio variant | App, paid scoring optional |
+| [skillenai-job-fit](portable/skillenai-job-fit/SKILL.md) | Review prior results or estimate a job match | App, paid analysis optional |
+| [skillenai-interview](portable/skillenai-interview/SKILL.md) | Practice text questions and request feedback | App, metered turns |
+| [skillenai-salary](portable/skillenai-salary/SKILL.md) | Compare two first-year compensation packages | App |
+| [skillenai-career-planning](portable/skillenai-career-planning/SKILL.md) | Draft and revise job preferences | App |
+| [skillenai-learning](portable/skillenai-learning/SKILL.md) | Preview a learning path and track progress | App |
+| [skillenai-applications](portable/skillenai-applications/SKILL.md) | Record the status of external applications | App |
+
+The 13 skills work independently. Manifest access values are `anonymous` for public reads, `key` for Data Products and `app` for a scoped app key or app OAuth connection. [Review access](docs/authentication.md) and [confirm costs](docs/agent-operations.md) before running an example. Installing instructions grants no permissions.
 
 From a trusted checkout, install the [Python client](docs/python-client.md) for the examples. Review the skill instructions before copying them. The helper works offline and copies only the selected Markdown files. Replace `./agent-skills` with your client's skill directory, then reload the client. Omit the names to install the entire library.
 

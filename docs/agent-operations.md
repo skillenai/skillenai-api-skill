@@ -50,6 +50,12 @@ Use `--private-output NEW_FILE` for sensitive responses on a trusted local files
 
 ## Next workflows
 
+Choose the smallest combination of permissions needed for the approved journey **before** beginning. A replacement connection cannot use an earlier search for fit or tracking, or continue paid turns in an existing interview.
+
+- For discovery alone request `jobs:search`. To track a new result add `jobs:read jobs:write` to the original grant. To estimate fit add `fit:read fit:profile` to search. Include `fit:spend` upfront only if analysis is requested. Use that same credential and the returned search ID within one day.
+- For interview options alone request `interviews:read`. For a practice with turns authorize `interviews:read interviews:practice interviews:spend` together before starting. Confirm each turn separately.
+- Check `getAgentUsage` with the original connection for that specific spending permission. Never add an unrelated spending scope to look up a receipt.
+
 | Goal | Sequence and boundaries |
 | --- | --- |
 | Job search and tracking | `discoverJobs` records a search without personalized ranking. Inspect `listJobFilters` and `listTrackedJobs` before a change. Use the current timestamp or previous event ID. Changing the default can change an already approved digest. Only report an application the user already made. No operation submits one. |
