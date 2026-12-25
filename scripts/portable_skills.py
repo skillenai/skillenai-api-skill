@@ -23,7 +23,7 @@ def entry(path, content):
             or not isinstance(meta, dict) or set(meta) != {"version", "access", "example"}
             or not isinstance(meta["version"], str)
             or not re.fullmatch(r"(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", meta["version"])
-            or meta["access"] not in ("anonymous", "key")
+            or meta["access"] not in ("anonymous", "key", "app")
             or not isinstance(meta["example"], str) or len(meta["example"].strip()) < 15
             or not any(line.startswith("# ") for line in lines[5:])):
         raise ValueError(f"Invalid skill metadata or body in {path}")
