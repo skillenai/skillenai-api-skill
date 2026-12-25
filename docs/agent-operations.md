@@ -89,6 +89,8 @@ retry_id = str(uuid4())
 
 A reserved receipt may already represent a debit. Check history and state and escalate unresolved receipts to the owner. A 401 means check the credential and audience, 402 means review budgets and billing, 403 means check ownership and scope, and 409 means read current state again. On 413 reduce the body, including JSON encoding. Interview POST requests are limited to 65,536 bytes. On 429 respect the service's wait guidance. Never automatically repeat paid or mutating requests after errors, including transport errors.
 
+When the SDK reports `SkillenaiError.outcome_unknown` or the CLI emits `"outcome_unknown": true`, stop and reconcile receipts and saved state as above. A timeout or interrupted result does not establish that the action failed.
+
 ## Maintaining the index
 
 Run `python scripts/check_operations.py openapi.json` on a trusted local copy of the public schema. Review every method, path, audience, approval rule, request type and prerequisite before adopting a change. The check compares routing and approval metadata. It does not validate all schemas or change installed routes.

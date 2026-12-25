@@ -110,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except SkillenaiError as exc:
         error = {"error": str(exc), "status": exc.status}
+        if exc.outcome_unknown:
+            error["outcome_unknown"] = True
         if name == "call":
             hints = {
                 401: "Check the credential and audience.",
