@@ -19,7 +19,8 @@ _INDEX: dict[str, Object] = json.loads(
 class SkillenaiError(Exception):
     """A public error with no response body, request parameters or credential."""
 
-    def __init__(self, message: str, status: int | None = None):
+    def __init__(self, message: str, status: int | None = None, *, outcome_unknown: bool = False):
+        self.outcome_unknown = outcome_unknown
         self.status = status
         super().__init__(message)
 

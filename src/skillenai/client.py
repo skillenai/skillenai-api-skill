@@ -18,6 +18,14 @@ _MAX_JSON = 32 * 1024 * 1024
 _TRANSIENT = {429, 502, 503, 504}
 
 
+def _uncertain(status: int | None = None) -> SkillenaiError:
+    return SkillenaiError(
+        "Outcome unknown. Do not retry. Check saved state and usage receipts "
+        "with the original credential and request ID where available.",
+        status, outcome_unknown=True,
+    )
+
+
 def _credential(explicit: str | None) -> str:
     key = explicit if explicit is not None else os.environ.get("SKILLENAI_API_KEY")
     if key is None:
@@ -45,32 +53,48 @@ def _request(host: str, target: str, body: bytes | None, key: str | None, *,
         headers["Content-Type"] = "application/json"
     # Direct HTTPS with default certificate verification. No redirects, ambient
     # proxy settings, netrc credentials, response bodies in errors or POST retries.
+    # Keyed Data Products reads can also spend credits.
+    consequential = method != "GET" or (key is not None and host == "api.skillenai.com")
     for attempt in range(2):
         connection = HTTPSConnection(host, timeout=30)
         wait = 1
+        dispatched = False
         try:
+            if consequential:
+                connection.connect()
+                dispatched = True  # Even a failed send can leave a partial request.
             connection.request(method, target, body, headers)
+            if consequential:
+                # Allow processing and transport time without extending the
+                # connection or upload deadline.
+                connection.sock.settimeout(150)
             with connection.getresponse() as response:
                 status = response.status
-                if status == 204:
+                if status == 204 and method == "DELETE":
                     return None
                 if status in {200, 201}:
                     data = response.read(_MAX_JSON + 1)
                     if len(data) > _MAX_JSON or response.length:
-                        raise SkillenaiError("Incomplete or oversized JSON response.")
+                        raise ValueError("Incomplete or oversized JSON response.")
                     result = json.loads(data.decode("utf-8"))
                     encoded = json.dumps(result, allow_nan=False)
                     if not isinstance(result, (dict, list)) or (key and key in encoded):
-                        raise SkillenaiError("Unexpected response.")
+                        raise ValueError("Unexpected response.")
                     return result
+                if consequential and (status == 408 or status >= 500 or 200 <= status < 300):
+                    raise _uncertain(status)
                 retry_after = response.getheader("Retry-After")
                 if retry_after is not None:
                     if not re.fullmatch("[0-5]", retry_after):
                         raise SkillenaiError("Request failed.", status)
                     wait = int(retry_after)
         except (OSError, HTTPException):
+            if dispatched:
+                raise _uncertain() from None
             raise SkillenaiError("Connection failed.") from None
         except (ValueError, RecursionError):
+            if dispatched:
+                raise _uncertain() from None
             raise SkillenaiError("Invalid response.") from None
         finally:
             connection.close()
@@ -161,6 +185,8 @@ class Client:
         host = "skillenai.com" if path.startswith("/api/public/") else "api.skillenai.com"
         result = _request(host, path, payload, None if op.anonymous else self._data_key(), method=op.method)
         if not isinstance(result, dict):
+            if not op.anonymous:
+                raise _uncertain()
             raise SkillenaiError("Unexpected response.")
         return result
 

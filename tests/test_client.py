@@ -123,7 +123,12 @@ def test_http_errors(command, status, monkeypatch, connection, capsys):
     assert main(command) == 1
     output = capsys.readouterr()
     assert not output.out
-    assert json.loads(output.err) == {"status": status, "error": "Request failed."}
+    error = json.loads(output.err)
+    if command[0] != "search-catalog" and status == 503:
+        assert error["outcome_unknown"] and error["status"] == status
+        assert "receipts" in error["error"] and KEY not in output.err
+    else:
+        assert error == {"status": status, "error": "Request failed."}
     retries = command[0] == "search-catalog" and status in {429, 503}
     assert connection.call_count == 1 + int(retries)
 

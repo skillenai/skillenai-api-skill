@@ -2,6 +2,7 @@
 import io
 import json
 import re
+from http.client import IncompleteRead
 from unittest.mock import MagicMock
 from urllib.parse import parse_qs, urlsplit
 
@@ -162,7 +163,7 @@ def test_confirmation_and_retry(transport):
     assert parse_qs(urlsplit(transport.return_value.request.call_args.args[1]).query) == {"retry_id": [RETRY]}
 
 
-@pytest.mark.parametrize("status", [301, 307, 401, 402, 403, 409, 413, 429, 503])
+@pytest.mark.parametrize("status", [204, 301, 307, 401, 402, 403, 408, 409, 413, 429, 503])
 def test_no_paid_replay(status, transport, monkeypatch, capsys):
     response = transport.return_value.getresponse.return_value
     response.status = status
@@ -171,6 +172,7 @@ def test_no_paid_replay(status, transport, monkeypatch, capsys):
     assert main(["call", "sendInterviewTurn", "--stdin", "--approve"]) == 1
     out = capsys.readouterr()
     assert not out.out and KEY not in out.err and json.loads(out.err)["status"] == status
+    assert json.loads(out.err).get("outcome_unknown", False) is (status in {204, 408, 503})
     if status in {402, 413}:
         assert "hint" in json.loads(out.err)
     assert transport.call_count == 1
@@ -197,3 +199,102 @@ def test_conditional_grants_and_publication_consent():
     assert "Explicit null unpublishes" in update and "publish immediately" in update
     assert "assets can be public" in describe("presignUpload")["description"]
     assert "alerts:spend" in describe("createAlert")["description"]
+
+
+@pytest.mark.parametrize("name,seconds", [
+    ("scoreResume", 40), ("scoreResume", 115),
+    ("analyzeJobFit", 55), ("sendInterviewTurn", 55),
+])
+def test_slow_success(name, seconds, transport):
+    connection = transport.return_value
+
+    def delayed():
+        timeout = transport.call_args.kwargs["timeout"]
+        if connection.sock.settimeout.called:
+            timeout = connection.sock.settimeout.call_args.args[0]
+        if seconds >= timeout:
+            raise TimeoutError()
+        return connection.getresponse.return_value
+
+    connection.getresponse.side_effect = delayed
+    assert Client().call(name, approved=True, **request(IDS[name])) == {"ok": True}
+    assert transport.call_args.kwargs["timeout"] == 30
+    connection.request.assert_called_once()
+    connection.getresponse.assert_called_once()
+
+
+@pytest.mark.parametrize("name", ["scoreResume", "createAlert", "deleteAlert"])
+@pytest.mark.parametrize("stage", ["send", "headers", "read", "truncated", "json"])
+def test_uncertain_outcome(name, stage, transport):
+    connection = transport.return_value
+    response = connection.getresponse.return_value
+    if stage == "send":
+        connection.request.side_effect = BrokenPipeError(KEY)
+    elif stage == "headers":
+        connection.getresponse.side_effect = TimeoutError(KEY)
+    elif stage == "read":
+        response.read.side_effect = IncompleteRead(KEY.encode())
+    elif stage == "truncated":
+        response.length = 1
+    else:
+        response.read.return_value = KEY.encode()
+    with pytest.raises(SkillenaiError) as failure:
+        Client().call(name, approved=True, **request(IDS[name]))
+    error = failure.value
+    assert error.outcome_unknown and KEY not in str(error)
+    assert all(word in str(error) for word in ("Do not retry", "saved state", "receipts"))
+    connection.request.assert_called_once()
+    connection.close.assert_called_once()
+
+
+def test_connect_failure_before_dispatch(transport):
+    connection = transport.return_value
+    connection.connect.side_effect = TimeoutError(KEY)
+    with pytest.raises(SkillenaiError) as failure:
+        Client().call("scoreResume", approved=True, **request(IDS["scoreResume"]))
+    assert not failure.value.outcome_unknown and KEY not in str(failure.value)
+    connection.request.assert_not_called()
+
+
+@pytest.mark.parametrize("private", [False, True])
+@pytest.mark.parametrize("failure", ["write", "flush"])
+def test_lost_output_after_success(private, failure, transport, monkeypatch, capsys):
+    stream = MagicMock()
+    getattr(stream, failure).side_effect = BrokenPipeError(KEY)
+    cmd = ["call", "scoreResume", "--approve", "--stdin"]
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(request(IDS["scoreResume"]))))
+    with monkeypatch.context() as patch:
+        if private:
+            cmd += ["--private-output", "example"]
+            fake_os = MagicMock()
+            fake_os.fdopen.return_value.__enter__.return_value = stream
+            patch.setattr("skillenai.cli.os", fake_os)
+        else:
+            patch.setattr("sys.stdout", stream)
+        assert main(cmd) == 2
+    error = json.loads(capsys.readouterr().err)
+    assert error["output_failed"] and "outcome_unknown" not in error
+    assert KEY not in str(error) and "Do not retry" in error["error"]
+    assert "saved state" in error["error"] and "receipts" in error["error"]
+    transport.return_value.request.assert_called_once()
+
+
+def test_closed_pipe_preserves_cli_error():
+    import os
+    import subprocess
+    import sys
+
+    script = """
+import sys
+from unittest.mock import patch
+from skillenai.cli import main
+with patch('skillenai.cli._call', return_value={'ok': True}):
+    sys.exit(main(['call', 'scoreResume', '--approve']))
+"""
+    read_fd, write_fd = os.pipe()
+    os.close(read_fd)
+    with os.fdopen(write_fd, "wb") as sink:
+        proc = subprocess.run([sys.executable, "-c", script], stdout=sink,
+                              stderr=subprocess.PIPE, env={**os.environ, "PYTHONPATH": "src"})
+    assert proc.returncode == 2
+    assert json.loads(proc.stderr)["output_failed"] is True
