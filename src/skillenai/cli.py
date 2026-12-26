@@ -87,6 +87,7 @@ def _call(args: dict):
 
 def main(argv: list[str] | None = None) -> int:
     name = None
+    completed = False
     try:
         args = vars(_parser().parse_args(argv))
         name = args.pop("operation")
@@ -97,7 +98,10 @@ def main(argv: list[str] | None = None) -> int:
                 # Check that the destination is new before dispatching any action.
                 fd = os.open(args["private_output"], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                    json.dump(_call(args), stream, sort_keys=True, allow_nan=False)
+                    result = _call(args)
+                    completed = True
+                    json.dump(result, stream, sort_keys=True, allow_nan=False)
+                    stream.flush()
                 return 0
             if args["id"] == "presignUpload":
                 raise SkillenaiError("Use --private-output for the private upload URL.")
@@ -106,7 +110,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.pop("stdin", False):
                 args["body"] = json.load(sys.stdin)
             result = Client().download(**args) if name == "download" else Client()._call(name, **args)
-        print(json.dumps(result, sort_keys=True, allow_nan=False))
+        completed = name != "describe"
+        print(json.dumps(result, sort_keys=True, allow_nan=False), flush=True)
         return 0
     except SkillenaiError as exc:
         error = {"error": str(exc), "status": exc.status}
@@ -125,7 +130,14 @@ def main(argv: list[str] | None = None) -> int:
                 error["hint"] = hints[exc.status]
         code = 1 if exc.status is not None else 2
     except (OSError, ValueError, RecursionError):
-        error = {"error": "Invalid input or output.", "status": None}
+        if completed:
+            error = {
+                "error": "Request succeeded but output failed. Do not retry. Check saved state and receipts.",
+                "status": None,
+                "output_failed": True,
+            }
+        else:
+            error = {"error": "Invalid input or output.", "status": None}
         code = 2
     print(json.dumps(error, sort_keys=True), file=sys.stderr)
     return code

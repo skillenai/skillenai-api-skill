@@ -70,3 +70,5 @@ Only anonymous JSON reads retry automatically, once on 429, 502, 503 or 504. The
 The SDK and CLI keep a 30-second connection timeout and allow 150 seconds of read inactivity for writes and potentially billable Data Products calls. A lost response can hide a completed action. After an interrupted send, a missing or unusable result, HTTP 408 or a server error on these calls, check `SkillenaiError.outcome_unknown` in Python or `"outcome_unknown": true` on CLI stderr.
 
 Stop on an uncertain outcome. Check saved state and receipts before considering another action. For app operations with an idempotency key, use the same credential to call `getAgentUsage` with the saved key as `retry_id`. For Data Products check billing and usage. Ask the owner to resolve any discrepancy. Never generate a fresh key to replay an uncertain call.
+
+If stderr reports `"output_failed": true`, the request succeeded but the CLI could not deliver the result. Treat any partial output as incomplete. Check saved state and receipts without repeating the action.

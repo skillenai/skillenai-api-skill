@@ -254,3 +254,26 @@ def test_connect_failure_before_dispatch(transport):
         Client().call("scoreResume", approved=True, **request(IDS["scoreResume"]))
     assert not failure.value.outcome_unknown and KEY not in str(failure.value)
     connection.request.assert_not_called()
+
+
+@pytest.mark.parametrize("private", [False, True])
+@pytest.mark.parametrize("failure", ["write", "flush"])
+def test_lost_output_after_success(private, failure, transport, monkeypatch, capsys):
+    stream = MagicMock()
+    getattr(stream, failure).side_effect = BrokenPipeError(KEY)
+    cmd = ["call", "scoreResume", "--approve", "--stdin"]
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(request(IDS["scoreResume"]))))
+    with monkeypatch.context() as patch:
+        if private:
+            cmd += ["--private-output", "example"]
+            fake_os = MagicMock()
+            fake_os.fdopen.return_value.__enter__.return_value = stream
+            patch.setattr("skillenai.cli.os", fake_os)
+        else:
+            patch.setattr("sys.stdout", stream)
+        assert main(cmd) == 2
+    error = json.loads(capsys.readouterr().err)
+    assert error["output_failed"] and "outcome_unknown" not in error
+    assert KEY not in str(error) and "Do not retry" in error["error"]
+    assert "saved state" in error["error"] and "receipts" in error["error"]
+    transport.return_value.request.assert_called_once()
