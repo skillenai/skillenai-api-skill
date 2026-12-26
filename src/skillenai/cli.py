@@ -111,7 +111,18 @@ def main(argv: list[str] | None = None) -> int:
                 args["body"] = json.load(sys.stdin)
             result = Client().download(**args) if name == "download" else Client()._call(name, **args)
         completed = name != "describe"
-        print(json.dumps(result, sort_keys=True, allow_nan=False), flush=True)
+        try:
+            print(json.dumps(result, sort_keys=True, allow_nan=False), flush=True)
+        except OSError:
+            # Prevent a second failed flush at interpreter shutdown from
+            # corrupting JSON stderr and changing the exit status to 120.
+            if sys.stdout is sys.__stdout__:
+                try:
+                    with open(os.devnull, "wb") as sink:
+                        os.dup2(sink.fileno(), sys.stdout.fileno())
+                except (OSError, ValueError):
+                    pass
+            raise
         return 0
     except SkillenaiError as exc:
         error = {"error": str(exc), "status": exc.status}

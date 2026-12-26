@@ -277,3 +277,24 @@ def test_lost_output_after_success(private, failure, transport, monkeypatch, cap
     assert KEY not in str(error) and "Do not retry" in error["error"]
     assert "saved state" in error["error"] and "receipts" in error["error"]
     transport.return_value.request.assert_called_once()
+
+
+def test_closed_pipe_preserves_cli_error():
+    import os
+    import subprocess
+    import sys
+
+    script = """
+import sys
+from unittest.mock import patch
+from skillenai.cli import main
+with patch('skillenai.cli._call', return_value={'ok': True}):
+    sys.exit(main(['call', 'scoreResume', '--approve']))
+"""
+    read_fd, write_fd = os.pipe()
+    os.close(read_fd)
+    with os.fdopen(write_fd, "wb") as sink:
+        proc = subprocess.run([sys.executable, "-c", script], stdout=sink,
+                              stderr=subprocess.PIPE, env={**os.environ, "PYTHONPATH": "src"})
+    assert proc.returncode == 2
+    assert json.loads(proc.stderr)["output_failed"] is True
