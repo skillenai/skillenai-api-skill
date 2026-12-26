@@ -28,6 +28,8 @@ Use these standalone instructions in clients that load a directory containing `S
 
 The 13 skills work independently. Manifest access values are `anonymous` for public reads, `key` for Data Products and `app` for a scoped app key or app OAuth connection. [Review access](docs/authentication.md) and [confirm costs](docs/agent-operations.md) before running an example. Installing instructions grants no permissions.
 
+With the skills CLI, run `skills add ./portable --list` from the checkout to see the 13 standalone skills. A repository-wide scan also lists the three Claude Code commands. Those commands rely on the plugin’s bundled scripts. Use the [Claude Code installation](#use-with-claude-code) for them.
+
 From a trusted checkout, install the [Python client](docs/python-client.md) for the examples. Review the skill instructions before copying them. The helper works offline and copies only the selected Markdown files. Replace `./agent-skills` with your client's skill directory, then reload the client. Omit the names to install the entire library.
 
 ```sh

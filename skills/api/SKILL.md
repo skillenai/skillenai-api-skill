@@ -2,7 +2,7 @@
 name: api
 description: Use Skillenai public research and Open Data, delegated Next workflows, job fit, interviews, resumes, alerts, account onboarding and Data Products
 user-invocable: true
-argument-hint: [setup|operations|research|datasets|next|plans|query|jobs|skills|trends|eda|report] <details>
+argument-hint: "[setup|operations|research|datasets|next|plans|query|jobs|skills|trends|eda|report] <details>"
 allowed-tools: Bash, Read, Write, Glob, Grep, Agent
 ---
 

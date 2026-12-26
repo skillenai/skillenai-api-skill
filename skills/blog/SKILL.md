@@ -2,7 +2,7 @@
 name: blog
 description: Author and manage Skillenai blog posts from inside Claude — draft, edit, upload cover images, publish, and list your own posts using your existing Skillenai API key
 user-invocable: true
-argument-hint: [list|get|create|update|publish|unpublish|delete|upload-cover|categories|tags] <details>
+argument-hint: "[list|get|create|update|publish|unpublish|delete|upload-cover|categories|tags] <details>"
 allowed-tools: Bash, Read, Write, Glob, Grep, WebFetch, Agent
 ---
 

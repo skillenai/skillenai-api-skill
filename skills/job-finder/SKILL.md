@@ -2,7 +2,7 @@
 name: job-finder
 description: Find relevant jobs based on a resume or skill profile. Parses resumes, builds weighted skill profiles, compares against market demand, and searches the Skillenai job index for matching positions.
 user-invocable: true
-argument-hint: [resume <path>|search|refine] <details>
+argument-hint: "[resume <path>|search|refine] <details>"
 allowed-tools: Bash, Read, Write, Glob, Grep, Agent
 ---
 

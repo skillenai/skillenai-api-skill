@@ -1,5 +1,6 @@
 {
   "name": "skillenai-api",
+  "description": "Skillenai tools for labor market research, job searches and publishing in Claude Code.",
   "owner": {
     "name": "Jared Rand"
   },

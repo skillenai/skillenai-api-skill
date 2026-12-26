@@ -40,10 +40,23 @@ def test_install_and_discover(tmp_path):
         content = (folder / "SKILL.md").read_bytes()
         assert content == (LIBRARY / skill["path"]).read_bytes()
         assert hashlib.sha256(content).hexdigest() == skill["sha256"]
+
+
+def test_plugin_and_portable_discovery():
+    # Finding valid plugin skills stops the CLI's fallback directory search.
+    discovery = json.loads((ROOT / "skills.sh.json").read_bytes())
+    assert discovery["paths"] == ["./portable"]
+    marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_bytes())
+    assert marketplace["description"].strip()
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_bytes())
     assert plugin["name"] == "skillenai"
     for command in ("api", "job-finder", "blog"):
-        assert f"name: {command}\n" in (ROOT / "skills" / command / "SKILL.md").read_text()
+        text = (ROOT / "skills" / command / "SKILL.md").read_text()
+        header = text.split("---\n", 2)[1].splitlines()
+        assert f"name: {command}" in header
+        # A JSON string is a YAML scalar even when the hint starts with '['.
+        hint, = (line.removeprefix("argument-hint: ") for line in header if line.startswith("argument-hint: "))
+        assert re.fullmatch(r"\[.+\] <details>", json.loads(hint))
 
 
 def test_install_selection_and_conflicts(tmp_path):
