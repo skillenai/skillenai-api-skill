@@ -1,6 +1,45 @@
 # Skillenai API Skill
 
-A Claude Code skill and Python toolkit for the [Skillenai Data Products API](https://api.skillenai.com) — labor market intelligence covering skills, jobs, trends, and entity analytics across the AI/ML ecosystem.
+A Claude Code plugin and Python toolkit for public research, Data Products and delegated Next workflows including resume analysis, job fit, career planning and mock interviews.
+
+## Python client and command line
+
+Install the [Python SDK and CLI](docs/python-client.md) from this checkout with `python -m pip install .`. Run `skillenai --help` for the command list. Public catalog search, dataset metadata and full Open Data downloads require no key.
+
+## Portable agent skills
+
+Use these standalone instructions in clients that load a directory containing `SKILL.md`. The existing Claude Code plugin and its commands stay separate. Choose either installation for overlapping workflows.
+
+| Skill | Use | Access |
+| --- | --- | --- |
+| [skillenai-research](portable/skillenai-research/SKILL.md) | Compare dated labor market evidence | Public |
+| [skillenai-open-data](portable/skillenai-open-data/SKILL.md) | Retrieve a whole public edition | Public |
+| [skillenai-job-search](portable/skillenai-job-search/SKILL.md) | Match individual openings | Key and credits |
+| [skillenai-api](portable/skillenai-api/SKILL.md) | Query filtered pages and analytics | Key and credits |
+| [skillenai-employer-research](portable/skillenai-employer-research/SKILL.md) | Verify dated company signals | Public |
+| [skillenai-talent-graph](portable/skillenai-talent-graph/SKILL.md) | Trace aggregate career flows | Key and credits |
+| [skillenai-resume](portable/skillenai-resume/SKILL.md) | Analyze experience and score a Studio variant | App, paid scoring optional |
+| [skillenai-job-fit](portable/skillenai-job-fit/SKILL.md) | Review prior results or estimate a job match | App, paid analysis optional |
+| [skillenai-interview](portable/skillenai-interview/SKILL.md) | Practice text questions and request feedback | App, metered turns |
+| [skillenai-salary](portable/skillenai-salary/SKILL.md) | Compare two first-year compensation packages | App |
+| [skillenai-career-planning](portable/skillenai-career-planning/SKILL.md) | Draft and revise job preferences | App |
+| [skillenai-learning](portable/skillenai-learning/SKILL.md) | Preview a learning path and track progress | App |
+| [skillenai-applications](portable/skillenai-applications/SKILL.md) | Record the status of external applications | App |
+
+The 13 skills work independently. Manifest access values are `anonymous` for public reads, `key` for Data Products and `app` for a scoped app key or app OAuth connection. [Review access](docs/authentication.md) and [confirm costs](docs/agent-operations.md) before running an example. Installing instructions grants no permissions.
+
+With the skills CLI, run `skills add ./portable --list` from the checkout to see the 13 standalone skills. A repository-wide scan also lists the three Claude Code commands. Those commands rely on the plugin’s bundled scripts. Use the [Claude Code installation](#use-with-claude-code) for them.
+
+From a trusted checkout, install the [Python client](docs/python-client.md) for the examples. Review the skill instructions before copying them. The helper works offline and copies only the selected Markdown files. Replace `./agent-skills` with your client's skill directory, then reload the client. Omit the names to install the entire library.
+
+```sh
+python scripts/portable_skills.py check
+python scripts/portable_skills.py install ./agent-skills skillenai-research skillenai-open-data
+```
+
+Try “Save the latest occupation demand edition as Parquet and give me its citation.” If a destination already exists, compare the installed copy with the new version and back up edits before upgrading. Installation refuses to overwrite files. The Python wheel and source distribution provide the client only. Keep a checkout for the skill installer.
+
+The [manifest](portable/manifest.json) records per-skill versions, access, prompts and SHA-256 digests of the exact files. Paths are relative to the manifest. Pin the repository revision when consuming these files. Digests detect drift within the checkout and do not authenticate its publisher. Maintainers should bump the changed skill's version, run `python scripts/portable_skills.py build` and verify the examples with `python -m pytest tests/test_portable_skills.py` before release.
 
 ## What Skillenai Provides
 
@@ -16,14 +55,15 @@ Skillenai indexes and enriches content from across the AI/ML landscape — job p
 
 ## Quick Start
 
-1. **Register** at [skillenai.com](https://skillenai.com) and verify your email
-2. **Create an API key** in the dashboard — it will look like `skn_live_...`
-3. **Make your first request:**
+Start with [operation discovery](docs/agent-operations.md). These examples run from the checkout with Python 3.10 or newer. They need no key.
 
-```bash
-curl -s -H "X-API-Key: skn_live_your_key_here" \
-  "https://api.skillenai.com/v1/analytics/counts" | python3 -m json.tool
+```sh
+python scripts/agent.py describe analyzeJobFit
+python scripts/agent.py search-catalog --query occupation
+printf '%s' '{"params":{"kind":"skill","query":"Python"}}' | python scripts/agent.py call searchResearch --stdin
 ```
+
+The [account guide](docs/authentication.md) covers hosted registration and plan selection, the plugin device flow, manual keys and app OAuth. The owner controls permissions, budgets and payments separately.
 
 See [docs/getting-started.md](docs/getting-started.md) for the full walkthrough.
 
@@ -59,17 +99,7 @@ The recommended path is the in-skill OAuth flow:
 
 This opens the Skillenai activation page in your browser, you sign in (or sign up) and click **Allow**, and the issued key is written to `~/.skillenai/.env` with mode 0600. The key is never printed to the terminal or to the conversation transcript — the agent only sees a `✓ Authorized` confirmation.
 
-Behind the scenes the skill calls the API through `scripts/api.py`, which loads `~/.skillenai/.env` in its own process and signs requests with `X-API-Key`. The agent's shell never sees the key, so it can't be accidentally echoed, logged, or shown in `ps`.
-
-If you'd rather set it up by hand (e.g. you already have a key from the dashboard, or you're scripting against the API outside the plugin):
-
-```bash
-mkdir -p ~/.skillenai
-printf 'API_KEY=skn_live_your_key_here\n' > ~/.skillenai/.env
-chmod 600 ~/.skillenai/.env
-```
-
-Or export it in your shell profile: `export API_KEY=skn_live_...`. Credentials resolve with the same precedence in every entry point: shell env → `~/.skillenai/.env` → plugin-local `.env` → cwd `.env`.
+Use `scripts/agent.py` for reviewed operation IDs. It loads `SKILLENAI_API_KEY` or the saved plugin key when needed. Legacy analysis scripts and the raw `scripts/api.py` wrapper can also read `API_KEY`, local configuration and custom hosts. Run them only in trusted environments.
 
 Get an API key by registering at [skillenai.com](https://skillenai.com).
 

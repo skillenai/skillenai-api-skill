@@ -171,11 +171,11 @@ def main(argv: list[str] | None = None) -> int:
                 "content_type": content_type,
                 "content_length": size,
             },
-            timeout=args.timeout,
+            timeout=args.timeout, allow_redirects=False,
         )
-        if presign_resp.status_code >= 400:
+        if not 200 <= presign_resp.status_code < 300:
             sys.stderr.write(
-                f"Presign failed ({presign_resp.status_code}): {presign_resp.text}\n"
+                f"Presign failed ({presign_resp.status_code})\n"
             )
             return 1
         presign = presign_resp.json()
@@ -188,16 +188,19 @@ def main(argv: list[str] | None = None) -> int:
                 upload_url,
                 data=fh,
                 headers={"Content-Type": content_type},
-                timeout=args.timeout,
+                timeout=args.timeout, allow_redirects=False,
             )
-        if put_resp.status_code >= 400:
+        if not 200 <= put_resp.status_code < 300:
             sys.stderr.write(
-                f"PUT failed ({put_resp.status_code}): {put_resp.text}\n"
+                f"PUT failed ({put_resp.status_code})\n"
             )
             return 1
 
         sys.stdout.write(public_url + "\n")
         return 0
+    except requests.RequestException:
+        sys.stderr.write("Upload request failed. Check the saved asset before trying again.\n")
+        return 1
     finally:
         if fetched_temp is not None:
             fetched_temp.unlink(missing_ok=True)

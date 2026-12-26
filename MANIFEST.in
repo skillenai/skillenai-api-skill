@@ -1,0 +1,5 @@
+exclude tests/test_api_wrapper.py tests/test_oauth_setup.py
+
+exclude tests/test_portable_skills.py
+
+include docs/endpoints/alerts.md

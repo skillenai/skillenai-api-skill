@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillenai"
+version = "0.2.0"
+description = "Python client and command line for Skillenai public research, Data Products and delegated app actions"
+readme = "docs/python-client.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+skillenai = "skillenai.cli:main"
+
+[project.urls]
+Documentation = "https://skillenai.com/developers"
+Repository = "https://github.com/skillenai/skillenai-api-skill"
+
+[tool.setuptools]
+packages = ["skillenai"]
+package-dir = {"" = "src"}
+
+[tool.setuptools.package-data]
+skillenai = ["py.typed", "operations.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

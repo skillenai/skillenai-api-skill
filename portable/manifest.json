@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "name": "skillenai-api",
+      "version": "1.0.0",
+      "access": "key",
+      "example": "Use the API to inspect one row of a published occupation demand table.",
+      "description": "Use the Skillenai Data Products CLI or Python SDK to inspect projections, run scoped analytics and query filtered dataset pages.",
+      "path": "skillenai-api/SKILL.md",
+      "sha256": "b542dc32f341406ce17b7851a0cf5b087e3640b094f03422fa036f0e492dca3f"
+    },
+    {
+      "name": "skillenai-applications",
+      "version": "1.0.0",
+      "access": "app",
+      "example": "List my tracked jobs and help me record an application I already submitted.",
+      "description": "Track saved, dismissed and already submitted job applications in Skillenai without submitting or contacting employers.",
+      "path": "skillenai-applications/SKILL.md",
+      "sha256": "de3366f9d285ad396c240b220fc0dcf3f3595270fe49addcbfdffb0fc4d47fdd"
+    },
+    {
+      "name": "skillenai-career-planning",
+      "version": "1.0.0",
+      "access": "app",
+      "example": "Help me prioritize a career pivot and draft changes to my saved goals.",
+      "description": "Clarify career direction, compare target roles and review or revise the owner’s Skillenai matching preferences.",
+      "path": "skillenai-career-planning/SKILL.md",
+      "sha256": "a21889c7c3172b70669e0456385762628fc0fd51de0869dd248aa4d639c85153"
+    },
+    {
+      "name": "skillenai-employer-research",
+      "version": "1.0.0",
+      "access": "anonymous",
+      "example": "Show me the dated hiring signals for Acme and flag missing evidence.",
+      "description": "Research one employer using public Skillenai company reports, dated job demand tables and source links.",
+      "path": "skillenai-employer-research/SKILL.md",
+      "sha256": "39ba3a8dbee55d5c760550cf8b31425e73c8acbb704f997dde2f031543ca4db9"
+    },
+    {
+      "name": "skillenai-interview",
+      "version": "1.0.0",
+      "access": "app",
+      "example": "Practice a technical interview with me one question at a time within a credit limit.",
+      "description": "Run a candidate-led Skillenai mock interview with consent for private text turns, feedback and credit limits.",
+      "path": "skillenai-interview/SKILL.md",
+      "sha256": "41919d528542c26616a02e716c4cd13668b7fb9186e3cd0a4c79d40e9de1e7b5"
+    },
+    {
+      "name": "skillenai-job-fit",
+      "version": "1.0.0",
+      "access": "app",
+      "example": "Check whether I have a saved fit analysis before spending credits on this job.",
+      "description": "Estimate or analyze one job against the owner’s active résumé profile and preferences, including saved Skillenai fit results.",
+      "path": "skillenai-job-fit/SKILL.md",
+      "sha256": "e7cae8547db182902858b78c0ed99607ee90ef33f855b1bca89d8da6b423b5aa"
+    },
+    {
+      "name": "skillenai-job-search",
+      "version": "1.0.0",
+      "access": "key",
+      "example": "Find five remote data analyst postings and flag missing pay.",
+      "description": "Find and compare individual Skillenai job postings using role, location, work model, seniority and salary preferences.",
+      "path": "skillenai-job-search/SKILL.md",
+      "sha256": "b9b8179ce9d19ab373c0824b1d3f28fae836561b783369d346fd995c2ed4b4e0"
+    },
+    {
+      "name": "skillenai-learning",
+      "version": "1.0.0",
+      "access": "app",
+      "example": "Suggest a learning path for data engineering and ask before saving it.",
+      "description": "Preview a Skillenai learning path from an active résumé, save approved steps or update progress on owned paths.",
+      "path": "skillenai-learning/SKILL.md",
+      "sha256": "c6095a8a10b1761080d6baf88c6144d83c90debe40add3afb5c417bc9dc5939e"
+    },
+    {
+      "name": "skillenai-open-data",
+      "version": "1.0.0",
+      "access": "anonymous",
+      "example": "Save the latest occupation demand edition as Parquet and give me its citation.",
+      "description": "Find, download and verify a Skillenai Open Data edition in CSV gzip or Parquet without an API key.",
+      "path": "skillenai-open-data/SKILL.md",
+      "sha256": "9f1a2d16476e099ba6300ff4926169561308061eb509da4d4e86885f508a95ef"
+    },
+    {
+      "name": "skillenai-research",
+      "version": "1.0.0",
+      "access": "anonymous",
+      "example": "What does the latest occupation demand data tell us about hiring?",
+      "description": "Use Skillenai public evidence to answer aggregate labor market questions about skills, hiring demand and pay, with dated citations.",
+      "path": "skillenai-research/SKILL.md",
+      "sha256": "38be568182f9a4aa0bf059a87da6a754da6883dad01512ee6bef2d43e6e162b2"
+    },
+    {
+      "name": "skillenai-resume",
+      "version": "1.0.0",
+      "access": "app",
+      "example": "Check my résumé against a platform engineer role without saving a copy.",
+      "description": "Review a résumé against a target role, analyze career context or score a saved Skillenai Studio variant.",
+      "path": "skillenai-resume/SKILL.md",
+      "sha256": "ff084ca4d8881c45fc73c6f8b2084bfc09ad91f9af3b8ea06840de025ae9737e"
+    },
+    {
+      "name": "skillenai-salary",
+      "version": "1.0.0",
+      "access": "app",
+      "example": "Compare $8,000 a month with $100,000 a year while keeping unknown bonuses separate.",
+      "description": "Compare two compensation offers using Skillenai first-year totals, annualized base salary, uncertainty and tradeoffs.",
+      "path": "skillenai-salary/SKILL.md",
+      "sha256": "f7460fad89a89cb9a6d3039cfd7b52e39aa41724285af487aa360fc9298937db"
+    },
+    {
+      "name": "skillenai-talent-graph",
+      "version": "1.0.0",
+      "access": "key",
+      "example": "Compare annual and monthly career flows into a role and explain coverage differences.",
+      "description": "Analyze aggregate career transitions, role flows and skill prevalence using the Skillenai Talent Graph.",
+      "path": "skillenai-talent-graph/SKILL.md",
+      "sha256": "d294cbaf2ee9fc105e6c65ff8b18a14dff717be5191860e1c307126ff192ccc4"
+    }
+  ]
+}

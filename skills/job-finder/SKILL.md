@@ -2,7 +2,7 @@
 name: job-finder
 description: Find relevant jobs based on a resume or skill profile. Parses resumes, builds weighted skill profiles, compares against market demand, and searches the Skillenai job index for matching positions.
 user-invocable: true
-argument-hint: [resume <path>|search|refine] <details>
+argument-hint: "[resume <path>|search|refine] <details>"
 allowed-tools: Bash, Read, Write, Glob, Grep, Agent
 ---
 
@@ -13,6 +13,8 @@ Invoke as `/skillenai:job-finder` (when installed via `/plugin install skillenai
 This skill helps users find relevant job postings by parsing their resume, building a weighted skill profile, and running multi-signal searches against the Skillenai job index.
 
 ## Credentials
+
+Resume extraction here uses the agent session, which may itself use a hosted model. Reading a file does not authorize uploading it to Skillenai. Confirm the job criteria, fields leaving the session and credit budget before sending any requests. Never include personal identifiers, contact details or the full resume in a query. Server-side parsing, job-fit scoring with an active profile, and saving a Studio variant require separate consent. See [the delegated operations guide](../../docs/agent-operations.md) for these workflows. Use `discoverJobs` for a stored search or `searchJobs` for a direct Data Products query.
 
 Every API call in this skill goes through the shared wrapper at `${CLAUDE_PLUGIN_ROOT}/scripts/api.py`, which resolves the API key in its own process. **The key is never visible to the agent's shell, never in `curl` argv, and never in the conversation transcript.**
 
