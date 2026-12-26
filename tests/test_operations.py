@@ -298,3 +298,40 @@ with patch('skillenai.cli._call', return_value={'ok': True}):
                               stderr=subprocess.PIPE, env={**os.environ, "PYTHONPATH": "src"})
     assert proc.returncode == 2
     assert json.loads(proc.stderr)["output_failed"] is True
+
+
+def test_alert_guide_jobs_preview_and_paused_schedule(transport):
+    from math import ceil
+    from pathlib import Path
+
+    guide = (Path(__file__).resolve().parents[1] / "docs/endpoints/alerts.md").read_text()
+    source, delivery, preview, result, create, _ = [
+        json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", guide, re.S)
+    ]
+    assert source["endpoint"] == IDS["searchJobs"]["path"]
+    assert create["source_query"] == preview["source_query"]
+    assert create["delivery_config"] == preview["delivery_config"] == delivery
+    assert create["is_active"] is False
+    for query in (source, preview["source_query"]):
+        assert query["endpoint"] == source["endpoint"]
+        payload = query["payload"]
+        assert set(payload) <= {"query", "seniority", "size", "min_salary"}
+        assert 1 <= payload["size"] <= 200
+    assert result["item_count"] == len(result["items"]) == 1
+    assert result["rendered"]["subject"] == f"Skillenai alert: 1 new result for {preview['name']}"
+    limit = 15
+    assert "min(2 + ceil(took_ms / 100), 15)" in guide and "2,700 ms" in guide
+    assert result["credits"] == {
+        "used": min(2 + ceil(2700 / 100), limit), "remaining": None, "formula": None,
+    }
+    assert create["schedule_cadence_seconds"] == 86400
+    assert f"{30 * limit} credits" in guide
+    client = Client(api_key=KEY)
+    for name, body in [("previewAlert", preview), ("createAlert", create)]:
+        op = IDS[name]
+        assert set(op["requiredBody"]) <= body.keys()
+        kwargs = {"idempotency_key": RETRY} if name == "previewAlert" else {}
+        client.call(name, body=body, approved=True, **kwargs)
+        method, path, encoded, headers = transport.return_value.request.call_args.args
+        assert (method, path, json.loads(encoded)) == ("POST", op["path"], body)
+        assert headers.get("Idempotency-Key") == kwargs.get("idempotency_key")
