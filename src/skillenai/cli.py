@@ -21,7 +21,7 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser() -> _Parser:
     parser = _Parser(prog="skillenai", allow_abbrev=False,
-                     description="Public research, Data Products and delegated app actions. Check costs first.")
+                     description="Public research, Data Products and app actions. Check costs first.")
     commands = parser.add_subparsers(required=True, metavar="command")
     inspect = commands.add_parser("describe", allow_abbrev=False, help="Show operations and permissions offline")
     inspect.set_defaults(operation="describe")
@@ -131,11 +131,11 @@ def main(argv: list[str] | None = None) -> int:
         if name == "call":
             hints = {
                 401: "Check the credential and audience.",
-                402: "Review the owner's credit limit, receipt and plan. Do not retry automatically.",
-                403: "Check the approved grants, prerequisites and resource ownership.",
-                409: "Check current state and receipts before requesting fresh confirmation.",
+                402: "Review the owner's credit limit, usage and plan. Do not retry automatically.",
+                403: "Check the account access, prerequisites and resource ownership.",
+                409: "Check current state and usage before requesting fresh confirmation.",
                 413: "Reduce the request size. Interview POSTs accept up to 65536 bytes.",
-                429: "Wait for capacity. Check receipts before any further action.",
+                429: "Wait for capacity. Check usage before any further action.",
             }
             if exc.status in hints:
                 error["hint"] = hints[exc.status]
@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, RecursionError):
         if completed:
             error = {
-                "error": "Request succeeded but output failed. Do not retry. Check saved state and receipts.",
+                "error": "Request succeeded but output failed. Do not retry. Check saved state and usage.",
                 "status": None,
                 "output_failed": True,
             }

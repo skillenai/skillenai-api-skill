@@ -20,7 +20,7 @@ _TRANSIENT = {429, 502, 503, 504}
 
 def _uncertain(status: int | None = None) -> SkillenaiError:
     return SkillenaiError(
-        "Outcome unknown. Do not retry. Check saved state and usage receipts "
+        "Outcome unknown. Do not retry. Check saved state and usage "
         "with the original credential and request ID where available.",
         status, outcome_unknown=True,
     )

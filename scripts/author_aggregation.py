@@ -3,8 +3,8 @@
 Pattern: query a content index (e.g. prod-enriched-blog) for documents whose
 extractedText matches a topic (one phrase or an OR-group of spellings), aggregate
 by author keyword, then post-filter out vendor team accounts, email addresses,
-HTML fragments, domain-as-author bylines, multi-author blobs, and the 333-domain
-synthetic-persona content-farm network identified in SKI-376.
+HTML fragments, domain-as-author bylines, multi-author blobs, and domains from
+an optional content-farm denylist.
 
 This is the "who writes about X?" primitive used in tutorial-coverage-gap,
 influential-tech-bloggers, and any other author-influence ranking.
@@ -12,7 +12,7 @@ influential-tech-bloggers, and any other author-influence ranking.
 Usage:
     python author_aggregation.py "Looker" \
         --index prod-enriched-blog \
-        --pbn-denylist /Users/jrand/git-repos/skillenai-notebooks/synthetic-breakout-may-2026/network_domains_seed.csv \
+        --pbn-denylist ./excluded_domains.csv \
         --min-posts 2 \
         --top 20 \
         --json out.json
@@ -138,7 +138,7 @@ def main() -> None:
     ap.add_argument("--pbn-denylist", type=Path, default=None,
                     help="CSV file with header row, one domain per line, to exclude")
     ap.add_argument("--extra-denylist", nargs="*", default=[],
-                    help="additional domains to exclude (e.g. SKI-274 ATS noise)")
+                    help="additional domains to exclude (e.g. ATS noise)")
     ap.add_argument("--min-posts", type=int, default=2)
     ap.add_argument("--agg-size", type=int, default=100, help="raw OpenSearch terms agg size before junk filter")
     ap.add_argument("--top", type=int, default=20, help="rows to print/keep after filter")

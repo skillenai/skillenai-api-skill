@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skillenai"
-version = "0.2.0"
-description = "Python client and command line for Skillenai public research, Data Products and delegated app actions"
+version = "0.3.0"
+description = "Python client and command line for Skillenai public research, Data Products and app actions"
 readme = "docs/python-client.md"
 requires-python = ">=3.10"
 dependencies = []

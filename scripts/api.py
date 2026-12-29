@@ -10,7 +10,7 @@ Usage:
     api.py GET /v1/analytics/counts
     api.py POST /v1/jobs/search '{"query":"ML","size":20}'
     api.py GET /alerts --host app
-    Use agent.py for delegated actions that require confirmation and retry IDs.
+    Use agent.py for actions that require confirmation and retry IDs.
 
 The response body is written verbatim to stdout (no key, no debug
 headers). Non-2xx responses still print the body and exit non-zero so

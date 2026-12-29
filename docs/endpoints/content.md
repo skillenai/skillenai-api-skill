@@ -16,7 +16,7 @@ The data products API lives on `api.skillenai.com`; content CRUD lives on `skill
 X-API-Key: $API_KEY
 ```
 
-Agent mutations require a key with content:read and content:write. Publishing and unpublishing, changing published_at and editing or deleting published or dated posts also require content:publish. Use the [operation client](../agent-operations.md) to check access. Do not send browser credentials. Keep draft requests local unless remote saving is explicitly approved. A first-time or pending submission notifies administrators and publishes on moderation approval. Confirm that consequence before submission and obtain separate approval for each public upload.
+Use an API key for author actions and Markdown previews. Only `getPost` and `listPosts` accept an app access token for authenticated reads. Public reads need no credentials. Publishing and unpublishing, changing published_at and editing or deleting published or dated posts require publishing rights. Use the [operation client](../agent-operations.md) to check access. Do not send browser credentials. Keep draft requests local unless remote saving is explicitly approved. A first-time or pending submission notifies administrators and publishes on moderation approval. Confirm that consequence before submission and obtain separate approval for each public upload.
 
 ## Endpoints
 
@@ -114,7 +114,7 @@ Response: 201 with the full `PostDetail` (markdown body, rendered HTML, full aut
 
 Errors:
 
-- 401 — no/invalid API key or JWT.
+- 401 — missing or invalid API key.
 - 403 — the user's account is `rejected`. Re-onboarding is a manual support flow.
 - 409 — `pending` author already has 1 active draft, OR approved author has hit the daily cap (3 per 24h).
 - 400 — missing `category`, or invalid field shape.
