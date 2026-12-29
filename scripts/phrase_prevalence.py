@@ -37,8 +37,12 @@ import sys
 import time
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import search_once
+else:
+    from _signed_query import search_once
 
 DEFAULT_INDICES = ["prod-enriched-jobs", "prod-enriched-blog", "prod-enriched-news"]
 
@@ -69,26 +73,8 @@ def chunks(items: list, n: int):
         yield items[i : i + n]
 
 
-def search(url: str, key: str, body: dict, retries: int = 5, backoff: float = 9.0) -> dict:
-    for attempt in range(retries):
-        try:
-            r = requests.post(
-                f"{url}/v1/query/search",
-                headers={"X-API-Key": key, "Content-Type": "application/json"},
-                json=body,
-                timeout=60,
-            )
-            if r.status_code == 429:
-                time.sleep(backoff * (attempt + 1))
-                continue
-            r.raise_for_status()
-            d = r.json()
-            if "aggregations" in d:
-                return d
-        except requests.RequestException as e:
-            print(f"  request error (attempt {attempt + 1}): {e}", file=sys.stderr)
-        time.sleep(backoff)
-    return {}
+def search(url: str, key: str, body: dict, retries: int = 1, backoff: float = 0) -> dict:
+    return search_once(url, key, body, timeout=60)
 
 
 def run_index(url, key, index, concepts, field, chunk, base_query, sleep) -> tuple[int, dict[str, int]]:
@@ -105,10 +91,7 @@ def run_index(url, key, index, concepts, field, chunk, base_query, sleep) -> tup
             "indices": [index],
         }
         d = search(url, key, body)
-        if not d:
-            print(f"  WARNING: no result for chunk in {index}: {[s[0] for s in sub]}", file=sys.stderr)
-            continue
-        total = d.get("total", total)
+        total = d["total"]
         for label, bucket in d["aggregations"]["concepts"]["buckets"].items():
             counts[label] = bucket["doc_count"]
         time.sleep(sleep)

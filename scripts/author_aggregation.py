@@ -28,11 +28,14 @@ import json
 import os
 import re
 import sys
-import time
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import search_once
+else:
+    from _signed_query import search_once
 
 
 # ---------- Junk-author filter ----------
@@ -117,17 +120,8 @@ def fetch_authors(url: str, key: str, index: str, phrases: list[str],
             }
         }
     }
-    for attempt in range(5):
-        r = requests.post(f"{url}/v1/query/search",
-                          headers={"X-API-Key": key, "Content-Type": "application/json"},
-                          json=body, timeout=60)
-        if r.status_code == 429:
-            time.sleep(10 * (attempt + 1))
-            continue
-        r.raise_for_status()
-        d = r.json()
-        return d.get("total", 0), d["aggregations"]["authors"]["buckets"]
-    return 0, []
+    d = search_once(url, key, body, timeout=60)
+    return d["total"], d["aggregations"]["authors"]["buckets"]
 
 
 def main() -> None:

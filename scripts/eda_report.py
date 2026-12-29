@@ -19,8 +19,12 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import QueryError, signed_json
+else:
+    from _signed_query import QueryError, signed_json
 
 
 def get_config() -> tuple[str, str]:
@@ -38,56 +42,30 @@ def get_config() -> tuple[str, str]:
     return url, key
 
 
-def api_get(url: str, key: str, path: str, params: dict | None = None,
-            timeout: int = 60) -> dict:
-    """GET request, return parsed JSON or error dict."""
+def _timed(url, key, **kwargs):
     start = time.monotonic()
     try:
-        resp = requests.get(
-            f"{url}{path}",
-            headers={"X-API-Key": key},
-            params=params or {},
-            timeout=timeout,
-        )
-        elapsed = round((time.monotonic() - start) * 1000)
-        if resp.ok:
-            return {"ok": True, "body": resp.json(), "ms": elapsed}
-        return {"ok": False, "status": resp.status_code,
-                "error": f"HTTP {resp.status_code}",
-                "detail": resp.text[:500], "ms": elapsed}
-    except Exception as e:
-        elapsed = round((time.monotonic() - start) * 1000)
-        return {"ok": False, "error": str(e), "ms": elapsed}
+        result = {"ok": True, "body": signed_json(url, key, **kwargs)}
+    except QueryError as exc:
+        result = {"ok": False, "error": str(exc)}
+    result["ms"] = round((time.monotonic() - start) * 1000)
+    return result
+
+
+def api_get(url: str, key: str, path: str, params: dict | None = None,
+            timeout: int = 60) -> dict:
+    return _timed(f"{url}{path}", key, params=params, timeout=timeout)
 
 
 def api_post(url: str, key: str, path: str, body: dict,
              timeout: int = 60) -> dict:
-    """POST request, return parsed JSON or error dict."""
-    start = time.monotonic()
-    try:
-        resp = requests.post(
-            f"{url}{path}",
-            headers={"X-API-Key": key, "Content-Type": "application/json"},
-            json=body,
-            timeout=timeout,
-        )
-        elapsed = round((time.monotonic() - start) * 1000)
-        if resp.ok:
-            return {"ok": True, "body": resp.json(), "ms": elapsed}
-        return {"ok": False, "status": resp.status_code,
-                "error": f"HTTP {resp.status_code}",
-                "detail": resp.text[:500], "ms": elapsed}
-    except Exception as e:
-        elapsed = round((time.monotonic() - start) * 1000)
-        return {"ok": False, "error": str(e), "ms": elapsed}
+    return _timed(f"{url}{path}", key, body=body, timeout=timeout)
 
 
 def require(resp: dict, label: str) -> dict:
-    """Unwrap response or print error and return empty dict."""
+    """Stop the report instead of issuing more calls after a failed request."""
     if not resp["ok"]:
-        print(f"  ERROR on {label}: {resp.get('error', 'unknown')} "
-              f"{resp.get('detail', '')}")
-        return {}
+        raise RuntimeError(resp["error"])
     return resp["body"]
 
 
