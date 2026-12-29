@@ -1,7 +1,7 @@
 """Canonicalize skill surface forms from the Skillenai Job Index.
 
 The entity resolver currently emits duplicate canonical skill names for case,
-punctuation, and acronym variants (see SKI-165). This utility detects those
+punctuation, and acronym variants. This utility detects those
 variants in any per-job dataset and builds a merge map.
 
 The duplicates fragment counts in market reports and produce misleading

@@ -191,6 +191,23 @@ def test_response_shapes(transport):
     assert Client().call("createPost", approved=True, body={"title": "Sample", "category": "example"}) == {"id": "example"}
 
 
+def test_content_credentials(transport):
+    content = {name: op for name, op in IDS.items() if op["path"].startswith("/api/backend/content/")}
+    assert {name for name, op in content.items() if "x-user-confirmation" in op} == {
+        "createPost", "updatePost", "deletePost", "publishPost", "unpublishPost", "presignUpload",
+    }
+    for name, op in content.items():
+        if name in {"getPost", "listPosts"}:
+            assert op["security"] == [{}, {"AppKey": []}, {"AppOAuth": ["account"]}]
+        elif op["method"] == "GET":
+            assert op["security"] == []
+        else:
+            assert op["security"] == [{"AppKey": []}]
+            with pytest.raises(SkillenaiError, match="cannot use an app token"):
+                Client(app_token=TOKEN).call(name, approved=True, **request(op))
+    transport.assert_not_called()
+
+
 def test_publication_and_recurring_cost_consent():
     assert "Approval publishes" in describe("createPost")["description"]
     assert "notifying administrators" in describe("createPost")["description"]
