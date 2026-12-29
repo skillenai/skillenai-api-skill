@@ -82,7 +82,7 @@ retry_id = str(uuid4())
 # After an uncertain result, check interview history and account usage.
 ```
 
-A 401 means check the credential and audience. For 402 review billing. For 403 check ownership and role. For 409 read current state again. On 413 reduce the body including JSON encoding. Interview POST requests are limited to 65,536 bytes. On 429 respect the service’s wait guidance. Never automatically repeat paid or mutating requests after errors, including transport errors.
+A 401 means check the credential and audience. For 402 review billing. For 403 check ownership and role. For 409 read current state again. On 413 reduce the body including JSON encoding. Interview POST requests are limited to 65,536 bytes. On 429 respect the [Retry-After header](rate-limits.md#errors-and-retries) when present. Only retry anonymous JSON reads automatically. Never automatically repeat an authenticated, paid, mutating or ambiguous request.
 
 When the SDK reports `SkillenaiError.outcome_unknown` or the CLI emits `"outcome_unknown": true`, stop and reconcile usage and saved state as above. A timeout or interrupted result does not establish that the action failed.
 
