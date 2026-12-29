@@ -201,18 +201,17 @@ def test_public_coverage_matrix():
 def test_workflow_contract(suffix, operation, guard):
     text = (LIBRARY / ("skillenai-" + suffix) / "SKILL.md").read_text()
     assert operation in text and guard in text
-    for scope in describe(operation).get("x-app-grants", []):
-        assert scope in text
+    assert "x-app-grants" not in describe(operation)
     if suffix in {"interview", "job-fit", "resume"}:
-        assert "getAgentUsage" in text and "Never automatically retry" in text
+        assert "getAgentUsage" not in text and "Never automatically retry" in text
     if suffix in {"job-fit", "applications"}:
-        assert "jobs:search" in text and "one day" in text
+        assert "discoverJobs" in text and "one day" in text
 
 
 def test_estimate_and_scoring_consent():
     fit = (LIBRARY / "skillenai-job-fit/SKILL.md").read_text()
-    assert fit.index("For an estimate only, stop") < fit.index("getAgentUsage")
-    assert "organization allowance separately" in fit
+    assert fit.index("For an estimate only, stop") < fit.index("For analysis only")
+    assert "account balance" in fit
     resume = (LIBRARY / "skillenai-resume/SKILL.md").read_text()
-    assert "only `resume:read` for a quote" in resume
+    assert "for a quote" in resume
     assert resume.index("storage of a draft snapshot and report") < resume.index("scoreResumeFree")

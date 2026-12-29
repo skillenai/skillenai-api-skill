@@ -16,7 +16,7 @@ The dashboard editor at `skillenai.com/dashboard/posts` remains the canonical UI
 
 ## Consent and access
 
-Use the operation client in `${CLAUDE_PLUGIN_ROOT}/scripts/agent.py` to inspect permissions with `describe OPERATION_ID`. For public categories, terms, public posts and profiles, use `call` anonymously and skip setup. For viewing your own drafts use content:read. For writes, approve content:write separately and add content:publish where required. Never substitute a browser token. Prefer the [operation client](../../docs/agent-operations.md) for signed actions. Its fixed routes support `--private-output` and `--approve`.
+Use the operation client in `${CLAUDE_PLUGIN_ROOT}/scripts/agent.py` to inspect permissions with `describe OPERATION_ID`. For public categories, terms, public posts and profiles, use `call` anonymously and skip setup. Use the owner’s account to view drafts and request explicit approval for each write. Never substitute a browser token. Prefer the [operation client](../../docs/agent-operations.md) for signed actions. Its fixed routes support `--private-output` and `--approve`.
 
 Always obtain author approval for the exact action, text, attachments, audience and timing before a create, edit, upload, publication, unpublication or deletion. Reconfirm changes, including when edits to a public post become immediately visible. Keep drafts private until approved. Verify returned visibility. Never automatically retry a write, print a presigned URL, or send API credentials to an upload destination.
 
@@ -152,7 +152,7 @@ On 409, check existing posts and creation limits. Do not retry automatically.
 
 ## Flow 4: Update a post (`update`)
 
-Read the current status and publication date before updating or deleting. Published or dated posts and any change to `published_at` also require `content:publish`. Omit the date to preserve visibility. Explicit null unpublishes a published post. A past or current timestamp can publish immediately. A future timestamp preserves current status. Confirm any live edits or visibility change. Check the returned status and slug after saving.
+Read the current status and publication date before updating or deleting. Published or dated posts and any change to `published_at` also require publishing rights. Omit the date to preserve visibility. Explicit null unpublishes a published post. A past or current timestamp can publish immediately. A future timestamp preserves current status. Confirm any live edits or visibility change. Check the returned status and slug after saving.
 
 Pass `{"params":{"reference":"POST_UUID"},"body":{"title":"New title"}}` privately to `call updatePost --stdin --approve` after confirmation.
 

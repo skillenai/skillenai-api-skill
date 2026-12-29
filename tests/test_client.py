@@ -126,7 +126,7 @@ def test_http_errors(command, status, monkeypatch, connection, capsys):
     error = json.loads(output.err)
     if command[0] != "search-catalog" and status == 503:
         assert error["outcome_unknown"] and error["status"] == status
-        assert "receipts" in error["error"] and KEY not in output.err
+        assert "usage" in error["error"] and KEY not in output.err
     else:
         assert error == {"status": status, "error": "Request failed."}
     retries = command[0] == "search-catalog" and status in {429, 503}

@@ -25,11 +25,11 @@ def project(document):
                 "method": method.upper(), "path": path,
                 "security": op["security"],
             }
-            for key in ("x-app-grants", "x-app-grant-alternatives", "x-user-confirmation"):
+            for key in ("x-user-confirmation",):
                 if key in op:
                     entry[key] = op[key]
-            # Conditional grants and visibility effects depend on current state.
-            if "x-user-confirmation" in op or path.startswith("/api/backend/alerts"):
+            # Costs and visibility effects depend on current state.
+            if "x-user-confirmation" in op or (path.startswith("/api/backend/alerts") and "description" in op):
                 entry["description"] = op["description"]
             for arg in op.get("parameters", []):
                 if arg["in"] == "query":

@@ -12,21 +12,21 @@
     },
     {
       "name": "skillenai-applications",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "access": "app",
       "example": "List my tracked jobs and help me record an application I already submitted.",
       "description": "Track saved, dismissed and already submitted job applications in Skillenai without submitting or contacting employers.",
       "path": "skillenai-applications/SKILL.md",
-      "sha256": "de3366f9d285ad396c240b220fc0dcf3f3595270fe49addcbfdffb0fc4d47fdd"
+      "sha256": "e2e2f4fa9988a77101d37ca7a31bbeb6d4512a2e906727aebc742917f36ba579"
     },
     {
       "name": "skillenai-career-planning",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "access": "app",
       "example": "Help me prioritize a career pivot and draft changes to my saved goals.",
       "description": "Clarify career direction, compare target roles and review or revise the owner’s Skillenai matching preferences.",
       "path": "skillenai-career-planning/SKILL.md",
-      "sha256": "a21889c7c3172b70669e0456385762628fc0fd51de0869dd248aa4d639c85153"
+      "sha256": "e2229886b03ae6be416a125b05c23a6a20c7a2c52927a7578212b72d9b1a55ce"
     },
     {
       "name": "skillenai-employer-research",
@@ -39,21 +39,21 @@
     },
     {
       "name": "skillenai-interview",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "access": "app",
       "example": "Practice a technical interview with me one question at a time within a credit limit.",
       "description": "Run a candidate-led Skillenai mock interview with consent for private text turns, feedback and credit limits.",
       "path": "skillenai-interview/SKILL.md",
-      "sha256": "41919d528542c26616a02e716c4cd13668b7fb9186e3cd0a4c79d40e9de1e7b5"
+      "sha256": "20e9bd2e8a2f3d7cc20069a6e989eb4e2195d58e590d20e8d593792cdafcd1c1"
     },
     {
       "name": "skillenai-job-fit",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "access": "app",
       "example": "Check whether I have a saved fit analysis before spending credits on this job.",
       "description": "Estimate or analyze one job against the owner’s active résumé profile and preferences, including saved Skillenai fit results.",
       "path": "skillenai-job-fit/SKILL.md",
-      "sha256": "e7cae8547db182902858b78c0ed99607ee90ef33f855b1bca89d8da6b423b5aa"
+      "sha256": "a077ce6d2a54112dc151ff0fdc45f2c4d37472a0fde35ccd49604b9f1cc9fa46"
     },
     {
       "name": "skillenai-job-search",
@@ -66,12 +66,12 @@
     },
     {
       "name": "skillenai-learning",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "access": "app",
       "example": "Suggest a learning path for data engineering and ask before saving it.",
       "description": "Preview a Skillenai learning path from an active résumé, save approved steps or update progress on owned paths.",
       "path": "skillenai-learning/SKILL.md",
-      "sha256": "c6095a8a10b1761080d6baf88c6144d83c90debe40add3afb5c417bc9dc5939e"
+      "sha256": "8991f73c3e166a0997102fb68dadb3e1b7bf643653f7fec343f012aa970a7886"
     },
     {
       "name": "skillenai-open-data",
@@ -93,21 +93,21 @@
     },
     {
       "name": "skillenai-resume",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "access": "app",
       "example": "Check my résumé against a platform engineer role without saving a copy.",
       "description": "Review a résumé against a target role, analyze career context or score a saved Skillenai Studio variant.",
       "path": "skillenai-resume/SKILL.md",
-      "sha256": "ff084ca4d8881c45fc73c6f8b2084bfc09ad91f9af3b8ea06840de025ae9737e"
+      "sha256": "a9d63e9ba0ec316fcb07f00c6bf9401aee4e99885eee8863425035364c1adebb"
     },
     {
       "name": "skillenai-salary",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "access": "app",
       "example": "Compare $8,000 a month with $100,000 a year while keeping unknown bonuses separate.",
       "description": "Compare two compensation offers using Skillenai first-year totals, annualized base salary, uncertainty and tradeoffs.",
       "path": "skillenai-salary/SKILL.md",
-      "sha256": "f7460fad89a89cb9a6d3039cfd7b52e39aa41724285af487aa360fc9298937db"
+      "sha256": "d55d23042a616b1e646573faf9c0391c41601ae8c71b3b240eada3cb37cce456"
     },
     {
       "name": "skillenai-talent-graph",

@@ -10,7 +10,7 @@ python -m skillenai query-dataset --help
 
 ## All public operations
 
-Use `skillenai describe` or `from skillenai import describe` to discover operation IDs, optional and required credentials, grants, paths and request fields. The [operation guide](agent-operations.md) covers `Client.call`, `skillenai call`, delegated app actions, owner consent, OAuth, billing and recovery. The existing named research and Data Products helpers below remain available. They assume the caller has already obtained any required approval.
+Use `skillenai describe` or `from skillenai import describe` to discover operation IDs, optional and required credentials, paths and request fields. The [operation guide](agent-operations.md) covers `Client.call`, `skillenai call`, app actions, owner consent, OAuth, billing and recovery. The existing named research and Data Products helpers below remain available. They assume the caller has already obtained any required approval.
 
 ## Public research
 
@@ -37,7 +37,7 @@ These calls and `get-health` never load a key. Use `--edition` on `get-dataset` 
 
 ## Data Products
 
-The keyed Data Products commands below require a Data Products key and can use credits. Confirm the intended request and budget before executing. Use a secret manager to supply `SKILLENAI_API_KEY` or use the plugin setup that writes `API_KEY` to `~/.skillenai/.env`. An explicit `Client(api_key=...)` takes precedence, followed by the dedicated environment variable and then the plugin file. The client ignores working-directory credentials, generic environment keys, custom base URLs and proxy settings. Data Products calls send keys only to `https://api.skillenai.com`. Delegated app operations use `https://skillenai.com/api/backend`. Never put a key in arguments, chat or shared files.
+The keyed Data Products commands below require a Data Products key and can use credits. Confirm the intended request and budget before executing. Use a secret manager to supply `SKILLENAI_API_KEY` or use the plugin setup that writes `API_KEY` to `~/.skillenai/.env`. An explicit `Client(api_key=...)` takes precedence, followed by the dedicated environment variable and then the plugin file. The client ignores working-directory credentials, generic environment keys, custom base URLs and proxy settings. Data Products calls send keys only to `https://api.skillenai.com`. App operations use `https://skillenai.com/api/backend`. Never put a key in arguments, chat or shared files.
 
 ```sh
 skillenai list-datasets
@@ -69,6 +69,6 @@ Only anonymous JSON reads retry automatically, once on 429, 502, 503 or 504. The
 
 The SDK and CLI keep a 30-second connection timeout and allow 150 seconds of read inactivity for writes and potentially billable Data Products calls. A lost response can hide a completed action. After an interrupted send, a missing or unusable result, HTTP 408 or a server error on these calls, check `SkillenaiError.outcome_unknown` in Python or `"outcome_unknown": true` on CLI stderr.
 
-Stop on an uncertain outcome. Check saved state and receipts before considering another action. For app operations with an idempotency key, use the same credential to call `getAgentUsage` with the saved key as `retry_id`. For Data Products check billing and usage. Ask the owner to resolve any discrepancy. Never generate a fresh key to replay an uncertain call.
+Stop on an uncertain outcome. Check saved state and account usage. Retain the original idempotency key for support. Ask the owner to resolve any discrepancy. Never generate a fresh key to replay an uncertain call.
 
-If stderr reports `"output_failed": true`, the request succeeded but the CLI could not deliver the result. Treat any partial output as incomplete. Check saved state and receipts without repeating the action.
+If stderr reports `"output_failed": true`, the request succeeded but the CLI could not deliver the result. Treat any partial output as incomplete. Check saved state and usage without repeating the action.

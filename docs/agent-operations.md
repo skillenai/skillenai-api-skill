@@ -7,17 +7,17 @@ Use Python 3.10 or newer. In a plugin checkout, run `python scripts/agent.py` in
 ```sh
 skillenai describe
 skillenai describe analyzeJobFit
-skillenai describe getAgentUsage
+skillenai describe listAlerts
 ```
 
-The [operation index](../src/skillenai/operations.json) covers 79 operations. Each entry has a fixed method and path. `describe` adds the HTTPS server and local approval requirement. See the [public OpenAPI document](https://skillenai.com/openapi.json) for full input types, optional fields and responses. Check that the server still offers the operation before relying on it. Stop on a mismatch.
+The [operation index](../src/skillenai/operations.json) covers 78 operations. Each entry has a fixed method and path. `describe` adds the HTTPS server and local approval requirement. See the [public OpenAPI document](https://skillenai.com/openapi.json) for full input types, optional fields and responses. Check that the server still offers the operation before relying on it. Stop on a mismatch.
 
 | Security | How to call |
 | --- | --- |
 | Empty list or an empty alternative | Anonymous by default. No keys, cookies or tokens. |
 | SkillenaiKey | Data Products key sent only to `api.skillenai.com`. Direct requests can consume credits even for GET. |
-| AppKey | The owner enables every `x-app-grants` permission, or one complete chain in `x-app-grant-alternatives`. |
-| AppOAuth | Choose one complete scope list for `https://skillenai.com/api/backend`. Some operations only support keys. |
+| AppKey | Supply your Skillenai API key for operations allowed by your account and role. |
+| AppOAuth | Use an account access token issued for `https://skillenai.com/api/backend`. |
 
 Each security object is an alternative. Discovery describes required permissions. Only the service can confirm which permissions the current credential has. For optional `listPosts` and `getPost` reads, choose `authenticated=True` or `--authenticated` for owner access. Set `mine=true` to list your own posts. An external client's `--oauth` also selects authenticated access. See [account and permission setup](authentication.md).
 
@@ -39,7 +39,7 @@ Confirm private reads with the owner. For every mutation, model submission or po
 from skillenai import Client, describe
 
 client = Client()
-print(describe("discoverJobs")["x-app-grants"])
+print(describe("discoverJobs")["security"])
 
 # Only after the user confirms storing this search and its results.
 page = client.call("discoverJobs", approved=True,
@@ -50,11 +50,7 @@ Use `--private-output NEW_FILE` for sensitive responses on a trusted local files
 
 ## Next workflows
 
-Choose the smallest combination of permissions needed for the approved journey **before** beginning. A replacement connection cannot use an earlier search for fit or tracking, or continue paid turns in an existing interview.
-
-- For discovery alone request `jobs:search`. To track a new result add `jobs:read jobs:write` to the original grant. To estimate fit add `fit:read fit:profile` to search. Include `fit:spend` upfront only if analysis is requested. Use that same credential and the returned search ID within one day.
-- For interview options alone request `interviews:read`. For a practice with turns authorize `interviews:read interviews:practice interviews:spend` together before starting. Confirm each turn separately.
-- Check `getAgentUsage` with the original connection for that specific spending permission. Never add an unrelated spending scope to look up a receipt.
+Keep the original credential for linked steps. Use the returned search ID within one day for fit or tracking. A replacement connection cannot continue an existing interview. Confirm each paid action separately.
 
 | Goal | Sequence and boundaries |
 | --- | --- |
@@ -64,32 +60,31 @@ Choose the smallest combination of permissions needed for the approved journey *
 | Interview | Check `getInterviewOptions`. Confirm saving a private text transcript, duration and session ceiling before `startTextInterview`. Confirm each metered `sendInterviewTurn`, including the opening. Use the original credential and returned turn number. Wait for the candidate's own answers. Confirm a debrief or cancellation separately. Voice, recording and avatar require the candidate in Next. |
 | Career and offers | Read `getCareerDirection`, use its current revision and send only approved changes. List each clear in `confirm_clears`. `compareOffers` accepts two sets of terms in one currency, in minor units. Unknown compensation stays unknown. There is no offer acceptance action. |
 | Learning | Check availability with `getLearningOverview`. Confirm profile use for `previewLearningPath` and separately confirm saving that exact revision. Only update owned steps. Existing viewers see changes and reciprocal matches can see overlapping active needs even without a share. |
-| Content | For every `x-user-confirmation` action, reconfirm exact text, assets, author, audience and timing after any edits. Keep draft-only work local. First-time and pending submissions notify administrators and publish on moderation approval. Confirm that outcome before submission. Approve public uploads separately. Published or dated edits and deletions and any change to published_at also require content:publish. Explicit null unpublishes a published post. A past or current timestamp can publish immediately. Inspect the operation description and confirm exact visibility. Check returned visibility and moderation state. Use the [editor](https://skillenai.com/dashboard/posts) when needed. |
+| Content | For every `x-user-confirmation` action, reconfirm exact text, assets, author, audience and timing after any edits. Keep draft-only work local. First-time and pending submissions notify administrators and publish on moderation approval. Confirm that outcome before submission. Approve public uploads separately. Published or dated edits and deletions and any change to published_at also require publishing rights. Explicit null unpublishes a published post. A past or current timestamp can publish immediately. Inspect the operation description and confirm exact visibility. Check returned visibility and moderation state. Use the [editor](https://skillenai.com/dashboard/posts) when needed. |
 | Alerts | Start paused. Check the verified owner's email and cadence. Obtain separate approval for previews, activation and immediate delivery. See [alerts](endpoints/alerts.md). |
 
-## Budgets and recovery
+## Credits and recovery
 
-Before spending, check `getAgentUsage` with the same app credential. Compare the relevant maximum, any alert cap, remaining approved allowance and organization balance. A key or connection starts with a zero app spending limit. The owner manages it separately in API Keys or Connections. Direct Data Products calls use the organization budget separately.
+Review the current estimate and [account balance](https://skillenai.com/dashboard/billing) with the owner first. Normal plan rates and overage settings apply. For recurring delivery, agree on the frequency and expected ongoing costs.
 
 ```python
 from uuid import uuid4
 from skillenai import Client
 
 def send_approved_turn(client: Client, session_id, turn, retry_id):
-    # The caller checks the budget, obtains approval and retains retry_id
+    # The caller checks available credits, obtains approval and retains retry_id
     # before dispatch. Never retry an ambiguous result automatically.
     return client.call("sendInterviewTurn", params={"session_id": session_id},
                        body=turn, idempotency_key=retry_id, approved=True)
 
 # Generate once per approved action. Store privately for reconciliation.
 retry_id = str(uuid4())
-# After an uncertain response use the same credential and saved UUID.
-# receipt = client.call("getAgentUsage", params={"retry_id": retry_id})
+# After an uncertain result, check interview history and account usage.
 ```
 
-A reserved receipt may already represent a debit. Check history and state and escalate unresolved receipts to the owner. A 401 means check the credential and audience, 402 means review budgets and billing, 403 means check ownership and scope, and 409 means read current state again. On 413 reduce the body, including JSON encoding. Interview POST requests are limited to 65,536 bytes. On 429 respect the service's wait guidance. Never automatically repeat paid or mutating requests after errors, including transport errors.
+A 401 means check the credential and audience. For 402 review billing. For 403 check ownership and role. For 409 read current state again. On 413 reduce the body including JSON encoding. Interview POST requests are limited to 65,536 bytes. On 429 respect the service’s wait guidance. Never automatically repeat paid or mutating requests after errors, including transport errors.
 
-When the SDK reports `SkillenaiError.outcome_unknown` or the CLI emits `"outcome_unknown": true`, stop and reconcile receipts and saved state as above. A timeout or interrupted result does not establish that the action failed.
+When the SDK reports `SkillenaiError.outcome_unknown` or the CLI emits `"outcome_unknown": true`, stop and reconcile usage and saved state as above. A timeout or interrupted result does not establish that the action failed.
 
 ## Maintaining the index
 

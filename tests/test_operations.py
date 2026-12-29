@@ -4,7 +4,7 @@ import json
 import re
 from http.client import IncompleteRead
 from unittest.mock import MagicMock
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -96,18 +96,19 @@ def test_operation(name, transport, monkeypatch, capsys, tmp_path):
 
 
 def test_discovery_and_legacy_alignment(transport):
-    assert len(IDS) == 79
+    assert len(IDS) == 78
     for name, op in OPERATIONS.items():
         first, *rest = name.split("_")
         record = describe(first + "".join(x.title() for x in rest))
         assert (record["method"], record["path"]) == (op.method, op.path)
         assert record.get("query", []) == op.query.split()
         assert op.anonymous == (not record["security"])
-    assert len(describe("getAgentUsage")["x-app-grant-alternatives"]) == 4
+    assert "getAgentUsage" not in IDS
+    assert all("x-app-grants" not in op and "x-app-grant-alternatives" not in op for op in IDS.values())
     assert sum("x-user-confirmation" in o for o in IDS.values()) == 6
     assert describe("publishPost")["x-user-confirmation"]["required"] is True
-    describe("getAgentUsage")["security"].clear()
-    assert describe("getAgentUsage")["security"]
+    describe("listAlerts")["security"].clear()
+    assert describe("listAlerts")["security"]
     transport.assert_not_called()
 
 
@@ -130,7 +131,7 @@ def test_no_key_or_credential_echo(transport, capsys, monkeypatch):
     transport.return_value.getresponse.return_value.read.return_value = json.dumps({"value": TOKEN}).encode()
     assert main(["call", "listInterviews", "--oauth"]) == 2
     assert TOKEN not in str(capsys.readouterr())
-    assert main(["call", "listAlerts", "--oauth"]) == 2
+    assert main(["call", "listDatasets", "--oauth"]) == 2
     assert main(["call", "presignUpload", "--approve"]) == 2
     assert transport.call_count == 1
 
@@ -159,8 +160,9 @@ def test_confirmation_and_retry(transport):
         with pytest.raises(SkillenaiError):
             client.call(op, approved=True, **args)
     transport.assert_not_called()
-    client.call("getAgentUsage", params={"retry_id": RETRY})
-    assert parse_qs(urlsplit(transport.return_value.request.call_args.args[1]).query) == {"retry_id": [RETRY]}
+    with pytest.raises(SkillenaiError):
+        client.call("getAgentUsage", params={"retry_id": RETRY})
+    transport.assert_not_called()
 
 
 @pytest.mark.parametrize("status", [204, 301, 307, 401, 402, 403, 408, 409, 413, 429, 503])
@@ -189,16 +191,16 @@ def test_response_shapes(transport):
     assert Client().call("createPost", approved=True, body={"title": "Sample", "category": "example"}) == {"id": "example"}
 
 
-def test_conditional_grants_and_publication_consent():
+def test_publication_and_recurring_cost_consent():
     assert "Approval publishes" in describe("createPost")["description"]
     assert "notifying administrators" in describe("createPost")["description"]
     for operation in ("updatePost", "deletePost"):
         guidance = describe(operation)["description"]
-        assert "Published or dated" in guidance and "content:publish" in guidance
+        assert "Published or dated" in guidance and "publishing rights" in guidance
     update = describe("updatePost")["description"]
     assert "Explicit null unpublishes" in update and "publish immediately" in update
     assert "assets can be public" in describe("presignUpload")["description"]
-    assert "alerts:spend" in describe("createAlert")["description"]
+    assert "Active schedules consume credits" in describe("createAlert")["description"]
 
 
 @pytest.mark.parametrize("name,seconds", [
@@ -242,7 +244,7 @@ def test_uncertain_outcome(name, stage, transport):
         Client().call(name, approved=True, **request(IDS[name]))
     error = failure.value
     assert error.outcome_unknown and KEY not in str(error)
-    assert all(word in str(error) for word in ("Do not retry", "saved state", "receipts"))
+    assert all(word in str(error) for word in ("Do not retry", "saved state", "usage"))
     connection.request.assert_called_once()
     connection.close.assert_called_once()
 
@@ -275,7 +277,7 @@ def test_lost_output_after_success(private, failure, transport, monkeypatch, cap
     error = json.loads(capsys.readouterr().err)
     assert error["output_failed"] and "outcome_unknown" not in error
     assert KEY not in str(error) and "Do not retry" in error["error"]
-    assert "saved state" in error["error"] and "receipts" in error["error"]
+    assert "saved state" in error["error"] and "usage" in error["error"]
     transport.return_value.request.assert_called_once()
 
 

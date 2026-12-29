@@ -1,6 +1,6 @@
 # Skillenai API Skill
 
-A Claude Code plugin and Python toolkit for public research, Data Products and delegated Next workflows including resume analysis, job fit, career planning and mock interviews.
+A Claude Code plugin and Python toolkit for public research, Data Products and Next workflows including resume analysis, job fit, career planning and mock interviews.
 
 ## Python client and command line
 
@@ -26,7 +26,7 @@ Use these standalone instructions in clients that load a directory containing `S
 | [skillenai-learning](portable/skillenai-learning/SKILL.md) | Preview a learning path and track progress | App |
 | [skillenai-applications](portable/skillenai-applications/SKILL.md) | Record the status of external applications | App |
 
-The 13 skills work independently. Manifest access values are `anonymous` for public reads, `key` for Data Products and `app` for a scoped app key or app OAuth connection. [Review access](docs/authentication.md) and [confirm costs](docs/agent-operations.md) before running an example. Installing instructions grants no permissions.
+The 13 skills work independently. Manifest access values are `anonymous` for public reads, `key` for Data Products and `app` for a regular API key or app OAuth connection. [Review access](docs/authentication.md) and [confirm costs](docs/agent-operations.md) before running an example. Installing instructions grants no permissions.
 
 With the skills CLI, run `skills add ./portable --list` from the checkout to see the 13 standalone skills. A repository-wide scan also lists the three Claude Code commands. Those commands rely on the plugin’s bundled scripts. Use the [Claude Code installation](#use-with-claude-code) for them.
 
@@ -63,11 +63,15 @@ python scripts/agent.py search-catalog --query occupation
 printf '%s' '{"params":{"kind":"skill","query":"Python"}}' | python scripts/agent.py call searchResearch --stdin
 ```
 
-The [account guide](docs/authentication.md) covers hosted registration and plan selection, the plugin device flow, manual keys and app OAuth. The owner controls permissions, budgets and payments separately.
+The [account guide](docs/authentication.md) covers hosted registration and plan selection, the plugin device flow, manual keys and app OAuth. Account access includes private data and credit use. Confirm each consequential action with the owner.
 
 See [docs/getting-started.md](docs/getting-started.md) for the full walkthrough.
 
 If you're using the Claude Code plugin, you don't need to copy a key by hand — run `/skillenai:api setup` and authorize in the browser. The Credentials section below explains both paths.
+
+## Connect an MCP client
+
+Add `https://skillenai.com/mcp` as a remote Streamable HTTP server. Try public research without a key. For account tools, sign in through the client’s browser flow and review the client identity and credit implications. See [authentication](docs/authentication.md) for renewal and disconnection.
 
 ## Use with Claude Code
 
