@@ -490,7 +490,7 @@ Example filter block for `/v1/query/search`:
 
 ## Helper Scripts
 
-Use `scripts/agent.py` for operation IDs with Python 3.10 or newer and no extra dependencies. It uses `SKILLENAI_API_KEY` or the saved plugin key. Install `requests` and `python-dotenv` for the older scripts. Run legacy helpers only in trusted environments because local configuration can affect credentials and destination hosts.
+Use `scripts/agent.py` for operation IDs with Python 3.10 or newer and no extra dependencies. It uses `SKILLENAI_API_KEY` or the saved plugin key. Install `requests` and `python-dotenv` for the older scripts. Run legacy helpers only in trusted environments because local configuration can affect credentials and destination hosts. Avoid any helper that automatically retries signed requests. Use the operation client for supported calls.
 
 | Script | Purpose |
 |--------|---------|
@@ -500,7 +500,7 @@ Use `scripts/agent.py` for operation IDs with Python 3.10 or newer and no extra 
 | `scripts/skill_analysis.py` | Analyze skill demand by role, compare roles |
 | `scripts/trend_analysis.py` | Topic trend time series, growth analysis |
 | `scripts/job_search.py` | Multi-signal job search with formatted output |
-| `scripts/download_jobs_paginated.py` | Paginated per-job download with arbitrary filter segments; handles 429 backoff |
+| `scripts/download_jobs_paginated.py` | Paginated per-job download with arbitrary filter segments |
 | `scripts/canonicalize_skills.py` | Collapse duplicate skill surface forms (case/punct/acronym variants) before aggregating |
 | `scripts/employer_concentration.py` | Is a role/segment bucket a market rate, or one company's internal ladder? Normalises fragmented employer names (`Anduril` / `Anduril Industries` / `andurilindustries` -> one key, plus ATS slugs like `ngc`/`bah`), then gates each bucket on distinct-employer count and top-employer share, and reports the median with the dominant employer removed. Run this before headlining ANY per-role statistic. Concentration measured on raw names is biased low: normalising flipped three role titles from passing a 25% gate to failing it. `--audit` shows which names merged (catches over-merging). Exits 1 if any bucket fails, so it works as a pipeline guard. |
 | `scripts/entity_bridge_analysis.py` | Graph-native helpers: bridge-document density, co-required products in jobs, internal hiring stacks, top co-occurring entities. Uses Cypher. |
@@ -553,8 +553,8 @@ The API key is a long-lived credential. Once leaked, it is valid until the user 
 
 ## Important Notes
 
-1. **Rate limits:** 120 req/min for READ tier, 60/min for SEARCH, 20/min for ANALYTICS, 10/min for QUERY
-2. **Credits:** API calls consume credits. Check `X-Credits-Remaining` response header.
+1. **Rate limits** for Data Products start at 300 READ, 60 SEARCH, 20 ANALYTICS and 10 QUERY requests per key per minute. Plan multipliers and custom limits apply. See [rate limits](../../docs/rate-limits.md).
+2. **Credits** can apply even to reads. Check `X-Credits-Used` and `X-Credits-Remaining` when present. If unsure, verify usage with the owner. On 429 respect the `Retry-After` header. Only retry anonymous JSON reads automatically. Never replay an authenticated, paid, mutating or ambiguous call automatically.
 3. **Analytics latency:** Athena-backed endpoints may take several seconds
 4. **Use python3 for aggregation** — pipe wrapper output to python3 for counting, sorting, and cross-tabulating
 5. **Schema discovery:** Check `GET /v1/catalog` before writing queries to verify table/column names
