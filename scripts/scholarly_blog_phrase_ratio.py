@@ -22,18 +22,21 @@ Or as a library:
 """
 import argparse
 import csv
-import json
 import os
 import sys
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
+
+if __package__:
+    from ._signed_query import search_once
+else:
+    from _signed_query import search_once
+
 
 DEFAULT_SCHOLARLY_INDEX = "prod-enriched-scholarly"
 DEFAULT_BLOG_INDEX = "prod-enriched-blog"
 DEFAULT_SLEEP = 9.0
-MAX_RETRIES = 6
+MAX_RETRIES = 1
 
 
 def _env(name: str) -> str:
@@ -46,8 +49,7 @@ def _env(name: str) -> str:
 def phrase_count(index: str, phrase: str, max_retries: int = MAX_RETRIES) -> int:
     """Return the count of documents containing the phrase via match_phrase.
 
-    Uses track_total_hits=True to bypass the 10K cap. Handles 429s with
-    exponential backoff.
+    Uses track_total_hits=True to bypass the 10K cap. Sends one request.
     """
     body = {
         "indices": [index],
@@ -57,25 +59,7 @@ def phrase_count(index: str, phrase: str, max_retries: int = MAX_RETRIES) -> int
             "query": {"match_phrase": {"extractedText": phrase}},
         },
     }
-    data = json.dumps(body).encode()
-    req = urllib.request.Request(
-        f"{_env('API_URL')}/v1/query/search",
-        data=data,
-        headers={"X-API-Key": _env("API_KEY"), "Content-Type": "application/json"},
-    )
-    for attempt in range(max_retries):
-        try:
-            with urllib.request.urlopen(req) as resp:
-                return json.loads(resp.read()).get("total", 0)
-        except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < max_retries - 1:
-                wait = 12 * (2 ** attempt)
-                print(f"    429 on '{phrase}' in {index}, waiting {wait}s",
-                      file=sys.stderr, flush=True)
-                time.sleep(wait)
-            else:
-                raise
-    return -1
+    return search_once(_env("API_URL"), _env("API_KEY"), body)["total"]
 
 
 def compute_ratios(
@@ -105,14 +89,10 @@ def compute_ratios(
           f" → ~{2*len(todo)*sleep/60:.1f} min", file=sys.stderr)
 
     for i, sk in enumerate(todo, 1):
-        try:
-            sch = phrase_count(scholarly_index, sk)
-            time.sleep(sleep)
-            blg = phrase_count(blog_index, sk)
-            time.sleep(sleep)
-        except Exception as e:
-            print(f"  ERR {sk}: {e}", file=sys.stderr)
-            sch, blg = -1, -1
+        sch = phrase_count(scholarly_index, sk)
+        time.sleep(sleep)
+        blg = phrase_count(blog_index, sk)
+        time.sleep(sleep)
         denom = sch + blg
         ratio = sch / denom if denom > 0 else 0.0
         rows.append({

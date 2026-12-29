@@ -65,12 +65,15 @@ import argparse
 import json
 import os
 import sys
-import time
 from collections import Counter
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import records, signed_json
+else:
+    from _signed_query import records, signed_json
 
 
 def get_config() -> tuple[str, str]:
@@ -97,33 +100,25 @@ class TalentGraph:
         self.url, self.key = get_config()
         self.h = {"X-API-Key": self.key, "Content-Type": "application/json"}
 
-    def _get(self, path, params=None, retries=5):
-        for attempt in range(retries):
-            r = requests.get(f"{self.url}{path}", headers=self.h, params=params or {}, timeout=120)
-            if r.status_code == 429:
-                time.sleep(2 * (attempt + 1)); continue
-            if r.status_code >= 400:
-                raise RuntimeError(f"GET {path} {params}: {r.status_code} {r.text[:300]}")
-            return r.json()
-        raise RuntimeError(f"GET {path}: exhausted retries")
+    def _get(self, path, params=None, retries=1):
+        return signed_json(f"{self.url}{path}", self.key, params=params, timeout=120)
 
     def _sql(self, sql, limit=500):
-        r = requests.post(f"{self.url}/v1/query/sql", headers=self.h,
-                          data=json.dumps({"sql": sql, "limit": limit}), timeout=120)
-        if r.status_code >= 400:
-            raise RuntimeError(f"SQL: {r.status_code} {r.text[:300]}")
-        return r.json().get("rows", [])
+        result = signed_json(f"{self.url}/v1/query/sql", self.key,
+                             body={"sql": sql, "limit": limit}, timeout=120)
+        return records(result, "rows")
+
+    def _resolve(self, names, entity_type, mode, limit):
+        body = {"names": [{"name": n, "entity_type": entity_type} for n in names],
+                "mode": mode, "limit": limit}
+        result = signed_json(f"{self.url}/v1/resolution/entities", self.key, body=body)
+        return records(result, "results")
 
     # ---- name -> id resolution via the resolution endpoint ----
     def resolve(self, names, entity_type, mode="auto"):
         """{input_name: entity_id} — top candidate per name, via /v1/resolution/entities."""
-        r = requests.post(f"{self.url}/v1/resolution/entities", headers=self.h,
-                          data=json.dumps({"names": [{"name": n, "entity_type": entity_type} for n in names],
-                                           "mode": mode, "limit": 1}), timeout=90)
-        if r.status_code >= 400:
-            raise RuntimeError(f"resolve: {r.status_code} {r.text[:300]}")
         out = {}
-        for res in r.json().get("results", []):
+        for res in self._resolve(names, entity_type, mode, 1):
             cands = res.get("candidates") or []
             if cands:
                 out[res["name"]] = cands[0]["entity_id"]
@@ -140,11 +135,7 @@ class TalentGraph:
         probe for the obvious missing seniority/synonym variants by exact name via
         resolve() and add them, or the family — and every transition count built
         from it — is silently short."""
-        r = requests.post(f"{self.url}/v1/resolution/entities", headers=self.h,
-                          data=json.dumps({"names": [{"name": name, "entity_type": entity_type}],
-                                           "mode": "fts", "limit": limit}), timeout=90)
-        r.raise_for_status()
-        res = r.json().get("results", [])
+        res = self._resolve([name], entity_type, "fts", limit)
         cands = res[0].get("candidates", []) if res else []
         return [(c["entity_id"], c["canonical_name"], c.get("match_score")) for c in cands]
 
@@ -162,7 +153,7 @@ class TalentGraph:
         return out
 
     def _rows(self, endpoint, **params):
-        return self._get(f"/v1/talent-graph/{endpoint}", params).get("rows", [])
+        return records(self._get(f"/v1/talent-graph/{endpoint}", params), "rows")
 
     # ---- family-aggregated transitions (the reusable win) ----
     def transitions(self, role_ids, direction="in", top=15):
@@ -222,7 +213,7 @@ def main():
 
     if args.cmd == "endpoints":
         d = tg._get("/v1/talent-graph/endpoints")
-        for e in d.get("endpoints", []):
+        for e in records(d, "endpoints"):
             print(f"{e['endpoint']:24} required={e.get('required_filters', [])}  filters={e.get('filters', [])}")
     elif args.cmd == "resolve":
         for nm, i in tg.resolve([x.strip() for x in args.names.split(",")], args.type).items():

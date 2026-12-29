@@ -16,8 +16,12 @@ import os
 import sys
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import records, signed_json
+else:
+    from _signed_query import records, signed_json
 
 
 def get_config() -> tuple[str, str]:
@@ -37,18 +41,9 @@ def get_config() -> tuple[str, str]:
 
 def fetch_skills(url: str, key: str, role: str) -> dict | None:
     """Fetch skills for a role. Returns the first role entry or None."""
-    resp = requests.get(
-        f"{url}/v1/analytics/skills-by-role",
-        headers={"X-API-Key": key},
-        params={"role": role},
-        timeout=60,
-    )
-    if not resp.ok:
-        print(f"ERROR fetching skills for '{role}': "
-              f"HTTP {resp.status_code} {resp.text[:200]}")
-        return None
-
-    roles = resp.json().get("roles", [])
+    result = signed_json(f"{url}/v1/analytics/skills-by-role", key,
+                         params={"role": role}, timeout=60)
+    roles = records(result, "roles")
     return roles[0] if roles else None
 
 

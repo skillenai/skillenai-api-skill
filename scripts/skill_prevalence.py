@@ -51,8 +51,12 @@ import sys
 import time
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import search_once
+else:
+    from _signed_query import search_once
 
 SKILL_FIELD = "entities.resolved.canonicalName.keyword"
 TYPE_FIELD = "entities.resolved.entityType"
@@ -105,23 +109,8 @@ def cohort_query(country, roles, require_groups, exclude_companies) -> dict:
     return {"bool": {"filter": filt, "must": must, "must_not": must_not}}
 
 
-def search(url, key, body, retries=6, backoff=6.5) -> dict:
-    for attempt in range(retries):
-        try:
-            r = requests.post(
-                f"{url}/v1/query/search",
-                headers={"X-API-Key": key, "Content-Type": "application/json"},
-                json=body, timeout=90,
-            )
-            if r.status_code == 429:
-                time.sleep(backoff * (attempt + 1))
-                continue
-            r.raise_for_status()
-            return r.json()
-        except requests.RequestException as e:
-            print(f"  request error (attempt {attempt + 1}): {e}", file=sys.stderr)
-            time.sleep(backoff)
-    return {}
+def search(url, key, body, retries=1, backoff=0) -> dict:
+    return search_once(url, key, body)
 
 
 def main() -> None:
@@ -144,7 +133,7 @@ def main() -> None:
     url, key = get_config()
     cq = cohort_query(args.country, args.roles, require_groups, args.exclude_company or [])
 
-    n = search(url, key, {"query": {"size": 0, "track_total_hits": True, "query": cq}, "indices": [args.index]}).get("total", 0)
+    n = search(url, key, {"query": {"size": 0, "track_total_hits": True, "query": cq}, "indices": [args.index]})["total"]
     if not n:
         print("Cohort is empty (N=0). Check --roles / --require-file / --country.", file=sys.stderr)
         sys.exit(2)
@@ -156,10 +145,7 @@ def main() -> None:
                           "aggs": {"probes": {"filters": {"filters": {label: has_skill(v) for label, v in sub}}}}},
                 "indices": [args.index]}
         d = search(url, key, body)
-        aggs = d.get("aggregations", {})
-        if "probes" not in aggs:
-            print(f"  WARNING: no aggregation for chunk {[s[0] for s in sub]} (body too big? drop --chunk)", file=sys.stderr)
-            continue
+        aggs = d["aggregations"]
         for label, bucket in aggs["probes"]["buckets"].items():
             counts[label] = bucket["doc_count"]
         time.sleep(args.sleep)
