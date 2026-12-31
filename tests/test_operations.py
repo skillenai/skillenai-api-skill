@@ -96,7 +96,8 @@ def test_operation(name, transport, monkeypatch, capsys, tmp_path):
 
 
 def test_discovery_and_legacy_alignment(transport):
-    assert len(IDS) == 78
+    assert len(IDS) == 73
+    assert not any("/planning/learning" in op["path"] for op in IDS.values())
     for name, op in OPERATIONS.items():
         first, *rest = name.split("_")
         record = describe(first + "".join(x.title() for x in rest))

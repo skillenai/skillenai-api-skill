@@ -23,12 +23,11 @@ Use these standalone instructions in clients that load a directory containing `S
 | [skillenai-interview](portable/skillenai-interview/SKILL.md) | Practice text questions and request feedback | App, metered turns |
 | [skillenai-salary](portable/skillenai-salary/SKILL.md) | Compare two first-year compensation packages | App |
 | [skillenai-career-planning](portable/skillenai-career-planning/SKILL.md) | Draft and revise job preferences | App |
-| [skillenai-learning](portable/skillenai-learning/SKILL.md) | Preview a learning path and track progress | App |
 | [skillenai-applications](portable/skillenai-applications/SKILL.md) | Record the status of external applications | App |
 
-The 13 skills work independently. Manifest access values are `anonymous` for public reads, `key` for Data Products and `app` for a regular API key or app OAuth connection. [Review access](docs/authentication.md) and [confirm costs](docs/agent-operations.md) before running an example. Installing instructions grants no permissions.
+The 12 skills work independently. Manifest access values are `anonymous` for public reads, `key` for Data Products and `app` for a regular API key or app OAuth connection. [Review access](docs/authentication.md) and [confirm costs](docs/agent-operations.md) before running an example. Installing instructions grants no permissions.
 
-With the skills CLI, run `skills add ./portable --list` from the checkout to see the 13 standalone skills. A repository-wide scan also lists the three Claude Code commands. Those commands rely on the plugin’s bundled scripts. Use the [Claude Code installation](#use-with-claude-code) for them.
+With the skills CLI, run `skills add ./portable --list` from the checkout to see the 12 standalone skills. A repository-wide scan also lists the three Claude Code commands. Those commands rely on the plugin’s bundled scripts. Use the [Claude Code installation](#use-with-claude-code) for them.
 
 From a trusted checkout, install the [Python client](docs/python-client.md) for the examples. Review the skill instructions before copying them. The helper works offline and copies only the selected Markdown files. Replace `./agent-skills` with your client's skill directory, then reload the client. Omit the names to install the entire library.
 
