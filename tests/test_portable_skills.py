@@ -177,7 +177,7 @@ def test_public_coverage_matrix():
     coverage = {
         "anonymous": {"research", "open-data", "employer-research"},
         "key": {"api", "job-search", "talent-graph"},
-        "app": {"applications", "career-planning", "interview", "job-fit", "learning", "resume", "salary"},
+        "app": {"applications", "career-planning", "interview", "job-fit", "resume", "salary"},
     }
     for access, expected in coverage.items():
         assert {s["name"] for s in SKILLS if s["access"] == access} == {
@@ -192,7 +192,6 @@ def test_public_coverage_matrix():
     ("career-planning", "updateCareerDirection", "confirm_clears"),
     ("interview", "sendInterviewTurn", "original credential"),
     ("job-fit", "analyzeJobFit", "original credential"),
-    ("learning", "saveLearningPath", "reciprocal matches"),
     ("resume", "scoreResume", "scoreResumeFree"),
     ("salary", "compareOffers", "unknown"),
     ("talent-graph", "getTalentAggregation", "suppressed"),

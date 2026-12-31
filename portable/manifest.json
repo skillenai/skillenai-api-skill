@@ -65,15 +65,6 @@
       "sha256": "b9b8179ce9d19ab373c0824b1d3f28fae836561b783369d346fd995c2ed4b4e0"
     },
     {
-      "name": "skillenai-learning",
-      "version": "1.0.1",
-      "access": "app",
-      "example": "Suggest a learning path for data engineering and ask before saving it.",
-      "description": "Preview a Skillenai learning path from an active résumé, save approved steps or update progress on owned paths.",
-      "path": "skillenai-learning/SKILL.md",
-      "sha256": "8991f73c3e166a0997102fb68dadb3e1b7bf643653f7fec343f012aa970a7886"
-    },
-    {
       "name": "skillenai-open-data",
       "version": "1.0.0",
       "access": "anonymous",
