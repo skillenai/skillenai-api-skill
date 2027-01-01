@@ -10,7 +10,7 @@ python -m skillenai query-dataset --help
 
 ## All public operations
 
-Use `skillenai describe` or `from skillenai import describe` to discover operation IDs, optional and required credentials, paths and request fields. The [operation guide](agent-operations.md) covers `Client.call`, `skillenai call`, app actions, owner consent, OAuth, billing and recovery. The existing named research and Data Products helpers below remain available. They assume the caller has already obtained any required approval.
+Use `skillenai describe` or `from skillenai import describe` to discover operation IDs, optional and required credentials, paths and request fields. The [operation guide](https://github.com/skillenai/skillenai-api-skill/blob/b5d222840f70429f0182993990a1f6425d97b234/docs/agent-operations.md) covers `Client.call`, `skillenai call`, app actions, owner consent, OAuth, billing and recovery. The existing named research and Data Products helpers below remain available. They assume the caller has already obtained any required approval.
 
 ## Public research
 
