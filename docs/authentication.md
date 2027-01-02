@@ -8,7 +8,7 @@ The owner can [register](https://skillenai.com/register) or sign in, then verify
 
 ## Plugin and keys
 
-Run `/skillenai:api setup`. Verify the Skillenai site and matching code in your own browser. Approve only an authorization you started. The device grant saves a long-lived API key in `~/.skillenai/.env` with mode 0600. You can also create a named key in [API Keys](https://skillenai.com/dashboard/keys). Never paste it into chat or a command line. Use a secret manager to provide `SKILLENAI_API_KEY` to the SDK or the bundled `scripts/agent.py`.
+Run `/skillenai:api setup`. Verify the Skillenai site and matching code in your own browser. Approve only an authorization you started. The device grant saves a long-lived API key in `~/.skillenai/.env` with mode 0600. You can also create a named key in [API Keys](https://skillenai.com/dashboard/keys). Never paste it into chat or a command line. Use a secret manager to provide `SKILLENAI_API_KEY` to the SDK or the plugin command `uv run --no-config --script scripts/agent.py`.
 
 Keys can access private data and spend credits under your account permissions. Review each action before approving it. Revoke access in API Keys. If a previously restricted credential is declined, ask the owner to reconnect or issue a new key. Subscription changes remain separate.
 
