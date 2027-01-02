@@ -16,7 +16,7 @@ The dashboard editor at `skillenai.com/dashboard/posts` remains the canonical UI
 
 ## Consent and access
 
-Use the bundled [Skillenai CLI](https://github.com/skillenai/skillenai-python) in `${CLAUDE_PLUGIN_ROOT}/scripts/agent.py` to inspect permissions with `describe OPERATION_ID`. For public categories, terms, public posts and profiles, use `call` anonymously and skip setup. Use an API key for Markdown previews, uploads and changes to posts. Only `listPosts` and `getPost` accept app OAuth for authenticated content reads. Request explicit approval for each write. Never substitute a browser token. Prefer the [operation client](../../docs/agent-operations.md) for signed actions. Its fixed routes support `--private-output` and `--approve`.
+Use the [Skillenai CLI](https://github.com/skillenai/skillenai-python) via `uv run --no-config --script "${CLAUDE_PLUGIN_ROOT}/scripts/agent.py"` to inspect permissions with `describe OPERATION_ID`. For public categories, terms, public posts and profiles, use `call` anonymously and skip setup. Use an API key for Markdown previews, uploads and changes to posts. Only `listPosts` and `getPost` accept app OAuth for authenticated content reads. Request explicit approval for each write. Never substitute a browser token. Prefer the [operation client](../../docs/agent-operations.md) for signed actions. Its fixed routes support `--private-output` and `--approve`.
 
 Always obtain author approval for the exact action, text, attachments, audience and timing before a create, edit, upload, publication, unpublication or deletion. Reconfirm changes, including when edits to a public post become immediately visible. Keep drafts private until approved. Verify returned visibility. Never automatically retry a write, print a presigned URL, or send API credentials to an upload destination.
 
@@ -127,7 +127,7 @@ Show the author the exact markdown, title, category, tags, excerpt, cover and in
 After confirmation, read the approved request from private input. Supply a JSON object such as `{"body":{"title":"Example","category":"engineering","body_md":"Example text"}}` on stdin. Use a category from the current list.
 
 ```bash
-python "${CLAUDE_PLUGIN_ROOT}/scripts/agent.py" call createPost --stdin --approve
+uv run --no-config --script "${CLAUDE_PLUGIN_ROOT}/scripts/agent.py" call createPost --stdin --approve
 ```
 
 201 returns the full `PostDetail`. `status` will be one of:
@@ -215,8 +215,8 @@ For a newly generated cover, show the image first and get separate permission fo
 
 ```bash
 AGENT="${CLAUDE_PLUGIN_ROOT}/scripts/agent.py"
-python "$AGENT" call listCategories
-printf '%s' '{"params":{"taxonomy":"tag","q":"react"}}' | python "$AGENT" call listTerms --stdin
+uv run --no-config --script "$AGENT" call listCategories
+printf '%s' '{"params":{"taxonomy":"tag","q":"react"}}' | uv run --no-config --script "$AGENT" call listTerms --stdin
 ```
 
 Use these BEFORE drafting to ground the post in the existing taxonomy. Inventing a brand-new category slug is silently allowed (it gets auto-created in `pending_review` flow), but the moderator may merge or rename it later — matching an existing category is friendlier.

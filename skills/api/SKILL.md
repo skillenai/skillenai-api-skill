@@ -8,7 +8,7 @@ allowed-tools: Bash, Read, Write, Glob, Grep, Agent
 
 # Skillenai Data Products API Skill
 
-The plugin bundles its own copy of the [Skillenai CLI](https://github.com/skillenai/skillenai-python). Use the plugin entry point below without installing a package.
+Use [uv](https://docs.astral.sh/uv/getting-started/installation/) to run the pinned [Skillenai CLI](https://github.com/skillenai/skillenai-python). The first run downloads and caches the SDK.
 
 Invoke as `/skillenai:api` (when installed via `/plugin install skillenai`).
 
@@ -16,7 +16,7 @@ This skill queries the Skillenai Data Products API for labor market intelligence
 
 ## Choose the operation first
 
-For `operations`, `research`, `datasets`, `plans`, `next`, or any app task, use the bundled operation client. Read `${CLAUDE_PLUGIN_ROOT}/docs/agent-operations.md` for its full usage and approval rules. Check exact permissions offline with `python "${CLAUDE_PLUGIN_ROOT}/scripts/agent.py" describe OPERATION_ID`. Omit the ID for the full list. Use `call OPERATION_ID --stdin` with JSON input. Only add `--approve` after the owner approves the exact request, costs and effects. Never expose private inputs in command arguments or assume a successful earlier action grants permission for another.
+For `operations`, `research`, `datasets`, `plans`, `next`, or any app task, use the plugin command. Read `${CLAUDE_PLUGIN_ROOT}/docs/agent-operations.md` for its full usage and approval rules. Check exact permissions offline with `uv run --no-config --script "${CLAUDE_PLUGIN_ROOT}/scripts/agent.py" describe OPERATION_ID`. Omit the ID for the full list. Use `call OPERATION_ID --stdin` with JSON input. Only add `--approve` after the owner approves the exact request, costs and effects. Never expose private inputs in command arguments or assume a successful earlier action grants permission for another.
 
 - Public reads skip setup. Use `searchCatalog` and `getDataset` for free data, `searchResearch` and `getResearchReport` for cited reports and `getEnrollmentPlan` for a hosted account and payment handoff. Never ask for passwords, card details or verification links. No call purchases a subscription.
 - For Next, confirm which data can be read, shared, saved or changed. Use `discoverJobs` for a stored search. Check history and `estimateJobFit` before a paid verdict. Distinguish the local job-finder workflow from sending a file with `parseResume`. Check `getResumeScorePrice` before scoring. Ask separately before saving or deleting a variant. Confirm each text interview turn and hand live practice to the candidate. Offer comparison and career direction changes are separate decisions.
@@ -434,7 +434,7 @@ python "$TG" skill-prevalence --role "Data Scientist" --top 15
 
 ## Flow 10: Alerts (`alerts` / "email me when …")
 
-Use `${CLAUDE_PLUGIN_ROOT}/scripts/agent.py` with operation IDs, never the raw wrapper for alert writes. See `${CLAUDE_PLUGIN_ROOT}/docs/endpoints/alerts.md`. Use the verified owner’s key or app token. Obtain separate approval for previews, activation, recurring delivery and manual runs. Keep the original credential to manage the alert.
+Use `uv run --no-config --script "${CLAUDE_PLUGIN_ROOT}/scripts/agent.py"` with operation IDs, never the raw wrapper for alert writes. See `${CLAUDE_PLUGIN_ROOT}/docs/endpoints/alerts.md`. Use the verified owner’s key or app token. Obtain separate approval for previews, activation, recurring delivery and manual runs. Keep the original credential to manage the alert.
 
 ### Step 0: Scope the alert with the user
 
@@ -492,7 +492,7 @@ Example filter block for `/v1/query/search`:
 
 ## Helper Scripts
 
-Use `scripts/agent.py` for operation IDs with Python 3.10 or newer and no extra dependencies. It uses `SKILLENAI_API_KEY` or the saved plugin key. Install `requests` and `python-dotenv` for the older scripts. Run legacy helpers only in trusted environments because local configuration can affect credentials and destination hosts. Avoid any helper that automatically retries signed requests. Use the operation client for supported calls.
+Run `uv run --no-config --script scripts/agent.py` for operation IDs. It uses `SKILLENAI_API_KEY` or the saved plugin key. Install `requests` and `python-dotenv` for the older scripts. Run legacy helpers only in trusted environments because local configuration can affect credentials and destination hosts. Avoid any helper that automatically retries signed requests. Use the operation client for supported calls.
 
 | Script | Purpose |
 |--------|---------|

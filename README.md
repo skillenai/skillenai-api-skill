@@ -4,7 +4,7 @@ A Claude Code plugin and Python toolkit for public research, Data Products and N
 
 ## Python client and command line
 
-The [Python SDK and CLI](https://github.com/skillenai/skillenai-python) ship together in a separate repository. Follow its installation guide and run `skillenai --help` for the command list. The Claude Code plugin includes a [pinned copy](vendor/README.md) so `python scripts/agent.py --help` works here with Python 3.10+ and no package installation. Public catalog search, dataset metadata and full Open Data downloads require no key.
+The [Python SDK and CLI](https://github.com/skillenai/skillenai-python) ship together in a separate repository. Follow its installation guide and run `skillenai --help` for the command list. The Claude Code plugin uses [uv](https://docs.astral.sh/uv/getting-started/installation/) to fetch the pinned SDK from PyPI on first use and cache it separately from your project. Public catalog search, dataset metadata and full Open Data downloads require no key.
 
 ## Portable agent skills
 
@@ -38,7 +38,7 @@ python scripts/portable_skills.py install ./agent-skills skillenai-research skil
 
 Try “Save the latest occupation demand edition as Parquet and give me its citation.” If a destination already exists, compare the installed copy with the new version and back up edits before upgrading. Installation refuses to overwrite files. The Python wheel and source distribution provide the client only. Keep a checkout for the skill installer.
 
-The [manifest](portable/manifest.json) records per-skill versions, access, prompts and SHA-256 digests of the exact files. Paths are relative to the manifest. Pin the repository revision when consuming these files. Digests detect drift within the checkout and do not authenticate its publisher. Maintainers should bump the changed skill's version, run `python scripts/portable_skills.py build` and verify the examples with `python -m pytest tests/test_portable_skills.py` before release.
+The [manifest](portable/manifest.json) records per-skill versions, access, prompts and SHA-256 digests of the exact files. Paths are relative to the manifest. Pin the repository revision when consuming these files. Digests detect drift within the checkout and do not authenticate its publisher. Maintainers should bump the changed skill's version, run `python scripts/portable_skills.py build` and verify the examples with `uv run --no-project --with skillenai==0.3.0 --with pytest python -m pytest tests/test_portable_skills.py` before release.
 
 ## What Skillenai Provides
 
@@ -54,12 +54,12 @@ Skillenai indexes and enriches content from across the AI/ML landscape — job p
 
 ## Quick Start
 
-Start with [operation discovery](docs/agent-operations.md). These examples run from the checkout with Python 3.10 or newer. They need no key.
+Start with [operation discovery](docs/agent-operations.md). Run these examples with uv from a trusted plugin checkout. They need no key.
 
 ```sh
-python scripts/agent.py describe analyzeJobFit
-python scripts/agent.py search-catalog --query occupation
-printf '%s' '{"params":{"kind":"skill","query":"Python"}}' | python scripts/agent.py call searchResearch --stdin
+uv run --no-config --script scripts/agent.py describe analyzeJobFit
+uv run --no-config --script scripts/agent.py search-catalog --query occupation
+printf '%s' '{"params":{"kind":"skill","query":"Python"}}' | uv run --no-config --script scripts/agent.py call searchResearch --stdin
 ```
 
 The [account guide](docs/authentication.md) covers hosted registration and plan selection, the plugin device flow, manual keys and app OAuth. Account access includes private data and credit use. Confirm each consequential action with the owner.
