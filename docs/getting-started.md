@@ -7,7 +7,7 @@ python scripts/agent.py describe
 python scripts/agent.py search-catalog --query salary
 ```
 
-Choose a dataset slug and inspect its terms and citation with `python scripts/agent.py get-dataset SLUG`. See the [Python and CLI guide](python-client.md) for full downloads, editions and filtered reads.
+Choose a dataset slug and inspect its terms and citation with `python scripts/agent.py get-dataset SLUG`. See the [Python and CLI guide](https://github.com/skillenai/skillenai-python/blob/main/docs/python-client.md) for full downloads, editions and filtered reads.
 
 For keyed requests, complete [account setup](authentication.md), review account access, and confirm the operation and budget with the owner. After approval, try `python scripts/agent.py call getCounts --approve` to read document counts. The [operation guide](agent-operations.md) covers Next, alerts, content, app spending and handling errors.
 

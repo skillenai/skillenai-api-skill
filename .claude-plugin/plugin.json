@@ -1,6 +1,6 @@
 {
   "name": "skillenai",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Research public Skillenai data, query Data Products and use Next, alert and publishing operations",
   "author": {
     "name": "Jared Rand",
