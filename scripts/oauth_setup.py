@@ -316,7 +316,7 @@ def _post_with_retry(url: str, *, json: dict) -> requests.Response:
     last_exc: requests.RequestException | None = None
     while True:
         try:
-            return requests.post(url, json=json, timeout=15)
+            return requests.post(url, json=json, timeout=15, allow_redirects=False)
         except (requests.ConnectionError, requests.Timeout) as exc:
             last_exc = exc
             if time.monotonic() + backoff >= deadline:

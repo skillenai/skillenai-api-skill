@@ -36,8 +36,11 @@ import json
 import os
 import sys
 import time
-import urllib.request
 
+if __package__:
+    from ._signed_query import records, signed_json
+else:
+    from _signed_query import records, signed_json
 
 API_URL = os.environ.get("API_URL", "https://api.skillenai.com")
 API_KEY = os.environ.get("API_KEY")
@@ -46,14 +49,7 @@ API_KEY = os.environ.get("API_KEY")
 def _post(path, body):
     if not API_KEY:
         sys.exit("API_KEY env var required")
-    data = json.dumps(body).encode()
-    req = urllib.request.Request(
-        f"{API_URL}{path}",
-        data=data,
-        headers={"X-API-Key": API_KEY, "Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read())
+    return signed_json(f"{API_URL}{path}", API_KEY, body=body, timeout=30)
 
 
 def resolve(names):
@@ -80,7 +76,7 @@ def bridge_docs(id_a, type_a, id_b, type_b):
         f"RETURN count(DISTINCT d) AS n"
     )
     r = cypher(q, limit=1)
-    return r.get("rows", [{}])[0].get("n", 0)
+    return records(r, "rows")[0]["n"]
 
 
 def coreq_jobs(pivot_id, other_id, pivot_type="product", other_type="product"):
@@ -90,7 +86,7 @@ def coreq_jobs(pivot_id, other_id, pivot_type="product", other_type="product"):
         f"RETURN count(j) AS n"
     )
     r = cypher(q, limit=1)
-    return r.get("rows", [{}])[0].get("n", 0)
+    return records(r, "rows")[0]["n"]
 
 
 def internal_hiring_stack(company_id, limit=20):
@@ -100,7 +96,7 @@ def internal_hiring_stack(company_id, limit=20):
         f"RETURN p.name AS product, count(j) AS jobs "
         f"ORDER BY jobs DESC"
     )
-    return cypher(q, limit=limit).get("rows", [])
+    return records(cypher(q, limit=limit), "rows")
 
 
 def top_cooccurring(entity_id, entity_type="product", doc_label="job", limit=25):
@@ -111,7 +107,7 @@ def top_cooccurring(entity_id, entity_type="product", doc_label="job", limit=25)
         f"RETURN labels(e)[0] AS type, e.name AS name, count(d) AS n "
         f"ORDER BY n DESC"
     )
-    return cypher(q, limit=limit).get("rows", [])
+    return records(cypher(q, limit=limit), "rows")
 
 
 def main():

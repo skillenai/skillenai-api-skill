@@ -19,8 +19,12 @@ import os
 import sys
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import QueryError, records, signed_json
+else:
+    from _signed_query import QueryError, records, signed_json
 
 
 def get_config() -> tuple[str, str]:
@@ -43,50 +47,23 @@ def resolve_skills(url: str, key: str,
     """Resolve skill names to entity IDs via the resolution endpoint."""
     names = [{"name": s.strip(), "entity_type": "skill"}
              for s in skill_names]
-    resp = requests.post(
-        f"{url}/v1/resolution/entities",
-        headers={"X-API-Key": key, "Content-Type": "application/json"},
-        json={"names": names, "mode": "auto", "limit": 1},
-        timeout=30,
-    )
-    if not resp.ok:
-        print(f"WARNING: Could not resolve skills: "
-              f"HTTP {resp.status_code}")
-        return []
-
+    payload = signed_json(f"{url}/v1/resolution/entities", key,
+                          body={"names": names, "mode": "auto", "limit": 1}, timeout=30)
     boosts = []
-    results = resp.json().get("results", [])
-    for result in results:
-        matches = result.get("matches", [])
+    for result in records(payload, "results"):
+        matches = records(result, "candidates" if "candidates" in result else "matches")
         if matches:
-            entity_id = matches[0]["entity_id"]
-            name = matches[0].get("canonical_name",
-                                  result["query"]["name"])
-            boosts.append({
-                "entity_id": entity_id,
-                "weight": 10.0,
-            })
-            print(f"  Resolved '{result['query']['name']}' -> "
-                  f"{name} ({entity_id})")
-        else:
-            print(f"  WARNING: Could not resolve "
-                  f"'{result['query']['name']}'")
-
+            boosts.append({"entity_id": matches[0]["entity_id"], "weight": 10.0})
     return boosts
 
 
 def search_jobs(url: str, key: str, body: dict) -> dict:
     """Execute job search and return response."""
-    resp = requests.post(
-        f"{url}/v1/jobs/search",
-        headers={"X-API-Key": key, "Content-Type": "application/json"},
-        json=body,
-        timeout=30,
-    )
-    if not resp.ok:
-        print(f"ERROR: HTTP {resp.status_code} {resp.text[:300]}")
-        sys.exit(1)
-    return resp.json()
+    result = signed_json(f"{url}/v1/jobs/search", key, body=body, timeout=30)
+    records(result, "hits")
+    if type(result.get("total")) is not int or result["total"] < 0:
+        raise QueryError()
+    return result
 
 
 def format_salary(source: dict) -> str:
@@ -212,7 +189,7 @@ def main():
         if boosts:
             body["skill_boosts"] = boosts
 
-    print(f"Searching for: {args.query}")
+    print("Searching for jobs...")
     results = search_jobs(url, key, body)
 
     if args.json:

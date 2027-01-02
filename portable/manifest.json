@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "name": "skillenai-api",
+      "version": "1.0.1",
+      "access": "key",
+      "example": "Use the API to inspect one row of a published occupation demand table.",
+      "description": "Use the Skillenai Data Products CLI or Python SDK to inspect projections, run scoped analytics and query filtered dataset pages.",
+      "path": "skillenai-api/SKILL.md",
+      "sha256": "a4d1c2f684f62a4ca4a9d4a64a368dbf0c34517db43c8fc014c15a63e1766b9b"
+    },
+    {
+      "name": "skillenai-applications",
+      "version": "1.0.2",
+      "access": "app",
+      "example": "List my tracked jobs and help me record an application I already submitted.",
+      "description": "Track saved, dismissed and already submitted job applications in Skillenai without submitting or contacting employers.",
+      "path": "skillenai-applications/SKILL.md",
+      "sha256": "3734404044c59d5eec67a90e91587c9e7b5c02ab908bad60e4149d6b9c699f66"
+    },
+    {
+      "name": "skillenai-career-planning",
+      "version": "1.0.2",
+      "access": "app",
+      "example": "Help me prioritize a career pivot and draft changes to my saved goals.",
+      "description": "Clarify career direction, compare target roles and review or revise the owner’s Skillenai matching preferences.",
+      "path": "skillenai-career-planning/SKILL.md",
+      "sha256": "f3262b1363eb2cbfafbbf91148c0157333d921fbbc5c73c3a220388c3384168c"
+    },
+    {
+      "name": "skillenai-employer-research",
+      "version": "1.0.1",
+      "access": "anonymous",
+      "example": "Show me the dated hiring signals for Acme and flag missing evidence.",
+      "description": "Research one employer using public Skillenai company reports, dated job demand tables and source links.",
+      "path": "skillenai-employer-research/SKILL.md",
+      "sha256": "689c8f8d521210bb80bfda149d4c8b2a839ae8a826676ef8c01aa674d22a1941"
+    },
+    {
+      "name": "skillenai-interview",
+      "version": "1.0.2",
+      "access": "app",
+      "example": "Practice a technical interview with me one question at a time within a credit limit.",
+      "description": "Run a candidate-led Skillenai mock interview with consent for private text turns, feedback and credit limits.",
+      "path": "skillenai-interview/SKILL.md",
+      "sha256": "79013c7648a9e4c6110aa0e7bcb2a64a0a86d09886d8500a5c01b232983818b7"
+    },
+    {
+      "name": "skillenai-job-fit",
+      "version": "1.0.2",
+      "access": "app",
+      "example": "Check whether I have a saved fit analysis before spending credits on this job.",
+      "description": "Estimate or analyze one job against the owner’s active résumé profile and preferences, including saved Skillenai fit results.",
+      "path": "skillenai-job-fit/SKILL.md",
+      "sha256": "8939efd1e5cfc1790dd134f1b6ed6d524cda7ef33634d6c1fef9bb1ff676c6d2"
+    },
+    {
+      "name": "skillenai-job-search",
+      "version": "1.0.1",
+      "access": "key",
+      "example": "Find five remote data analyst postings and flag missing pay.",
+      "description": "Find and compare individual Skillenai job postings using role, location, work model, seniority and salary preferences.",
+      "path": "skillenai-job-search/SKILL.md",
+      "sha256": "0d649a41388ee47783dcd847c377d7331fc14d124e7d10a590f1508d95ce7e67"
+    },
+    {
+      "name": "skillenai-open-data",
+      "version": "1.0.1",
+      "access": "anonymous",
+      "example": "Save the latest occupation demand edition as Parquet and give me its citation.",
+      "description": "Find, download and verify a Skillenai Open Data edition in CSV gzip or Parquet without an API key.",
+      "path": "skillenai-open-data/SKILL.md",
+      "sha256": "37f5584d4610ce05bf3899033a47df701fc2a1a85799b5705652d9ea8fbb6682"
+    },
+    {
+      "name": "skillenai-research",
+      "version": "1.0.1",
+      "access": "anonymous",
+      "example": "What does the latest occupation demand data tell us about hiring?",
+      "description": "Use Skillenai public evidence to answer aggregate labor market questions about skills, hiring demand and pay, with dated citations.",
+      "path": "skillenai-research/SKILL.md",
+      "sha256": "f1ffafd2a366eb648ca85dfb019b4fb7cea68df758269ac25cd19ba2773a8723"
+    },
+    {
+      "name": "skillenai-resume",
+      "version": "1.0.2",
+      "access": "app",
+      "example": "Check my résumé against a platform engineer role without saving a copy.",
+      "description": "Review a résumé against a target role, analyze career context or score a saved Skillenai Studio variant.",
+      "path": "skillenai-resume/SKILL.md",
+      "sha256": "674ef52449a2e862136f14fdf63897b2c3bd7b7b91cea328ba29e37046a41196"
+    },
+    {
+      "name": "skillenai-salary",
+      "version": "1.0.2",
+      "access": "app",
+      "example": "Compare $8,000 a month with $100,000 a year while keeping unknown bonuses separate.",
+      "description": "Compare two compensation offers using Skillenai first-year totals, annualized base salary, uncertainty and tradeoffs.",
+      "path": "skillenai-salary/SKILL.md",
+      "sha256": "03aa404d04dd07180b5fc447b800283897dcc252292019579eda80f841d89cd3"
+    },
+    {
+      "name": "skillenai-talent-graph",
+      "version": "1.0.1",
+      "access": "key",
+      "example": "Compare annual and monthly career flows into a role and explain coverage differences.",
+      "description": "Analyze aggregate career transitions, role flows and skill prevalence using the Skillenai Talent Graph.",
+      "path": "skillenai-talent-graph/SKILL.md",
+      "sha256": "1709d3e8257ad16e73fbdeca9288304b96b3418d7639f0408f58bd3e2c38ab22"
+    }
+  ]
+}

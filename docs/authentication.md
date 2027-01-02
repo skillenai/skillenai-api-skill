@@ -1,96 +1,27 @@
-# Authentication
+# Access and account setup
 
-All API requests require an API key passed via the `X-API-Key` header.
+Public catalog, full Open Data downloads, research, plan discovery and public content reads need no account. See [operation discovery](agent-operations.md) before requesting any credential.
 
-## API Key Format
+## Sign in or enroll
 
-Keys follow the format `skn_live_` followed by a random string:
+The owner can [register](https://skillenai.com/register) or sign in, then verify their email. Use `getEnrollmentPlan` for `plus`, `pro` or `max`. Present the monthly price, included credits, renewal and overage terms, then share the returned Skillenai registration, sign-in or review URL. Only a verified organization administrator reviews the offer and completes Stripe Checkout. Never collect passwords, verification links, payment details or the private checkout link. Check [Billing](https://skillenai.com/dashboard/billing) for activation, cancellation and plan changes.
 
-```
-skn_live_a1b2c3d4e5f6g7h8i9j0...
-```
+## Plugin and keys
 
-## Setting the Header
+Run `/skillenai:api setup`. Verify the Skillenai site and matching code in your own browser. Approve only an authorization you started. The device grant saves a long-lived API key in `~/.skillenai/.env` with mode 0600. You can also create a named key in [API Keys](https://skillenai.com/dashboard/keys). Never paste it into chat or a command line. Use a secret manager to provide `SKILLENAI_API_KEY` to the SDK or the plugin command `uv run --no-config --script scripts/agent.py`.
 
-Include the key in every request:
+Keys can access private data and spend credits under your account permissions. Review each action before approving it. Revoke access in API Keys. If a previously restricted credential is declined, ask the owner to reconnect or issue a new key. Subscription changes remain separate.
 
-```bash
-curl -H "X-API-Key: skn_live_your_key_here" \
-  "https://api.skillenai.com/v1/analytics/counts"
-```
+## External app OAuth
 
-In Python:
+Use [authorization metadata](https://skillenai.com/.well-known/oauth-authorization-server), [app resource metadata](https://skillenai.com/.well-known/oauth-protected-resource/api/backend) and a registered public client. Follow the [current authorization guide](https://skillenai.com/auth.md) with a trusted OAuth library, system browser, exact redirect URI, fresh state, PKCE S256 and issuer validation. Request `account` for `https://skillenai.com/api/backend`. Keep access tokens in memory. Rotate the refresh token through your OAuth client. If disconnected or idle for 30 days, reconnect with the owner’s approval. Revoke access under [Connections](https://skillenai.com/dashboard/connections).
 
-```python
-headers = {"X-API-Key": "skn_live_your_key_here"}
-requests.get("https://api.skillenai.com/v1/analytics/counts", headers=headers)
-```
+Supply the short-lived app token to `Client(app_token=token)` or inject `SKILLENAI_APP_TOKEN` into a dedicated CLI process using `call --oauth`. No OAuth login or refresh takes place in the SDK. For content, only `listPosts` and `getPost` accept app OAuth. Use an API key for Markdown previews, uploads and changes to posts. App tokens are never forwarded to Data Products or MCP. Never substitute a browser session, device code or MCP token.
 
-## Environment Setup
+Use the [credit and recovery guide](agent-operations.md#credits-and-recovery) for billing errors. Check credit and rate headers when available. Never trace a signed request or share credentials, authorization codes or private responses.
 
-Store credentials in a `.env` file (never commit this):
+## Remote MCP
 
-```
-API_URL=https://api.skillenai.com
-API_KEY=skn_live_your_key_here
-```
+Use `https://skillenai.com/mcp` with a remote MCP client. Public research and Open Data downloads are available without signing in. For account tools choose OAuth. Clients supporting Client ID Metadata Documents (CIMD) can identify themselves using a published HTTPS document. Verify the client and callback in your browser before approving. Never paste API keys into the server URL.
 
-Load in shell scripts:
-
-```bash
-source .env
-curl -H "X-API-Key: $API_KEY" "$API_URL/v1/health"
-```
-
-Load in Python:
-
-```python
-import os
-from dotenv import load_dotenv
-
-load_dotenv()
-API_URL = os.getenv("API_URL")
-API_KEY = os.getenv("API_KEY")
-```
-
-## Response Headers
-
-Every API response includes billing headers:
-
-| Header | Description |
-|--------|-------------|
-| `X-Credits-Used` | Credits consumed by this request |
-| `X-Credits-Remaining` | Credits remaining in your account |
-
-Monitor these to track usage and avoid hitting your credit limit.
-
-## Rate Limit Tiers
-
-Endpoints are grouped into rate limit tiers:
-
-| Tier | Limit | Endpoints |
-|------|-------|-----------|
-| READ | 120/min | `/v1/health`, `/v1/version`, `/v1/catalog` |
-| SEARCH | 60/min | `/v1/jobs/search`, `/v1/resolution/entities` |
-| ANALYTICS | 20/min | `/v1/analytics/*` |
-| QUERY | 10/min | `/v1/query/sql`, `/v1/query/athena`, `/v1/query/graph`, `/v1/query/search` |
-
-When you exceed a rate limit, the API returns `429 Too Many Requests`. When your credits are exhausted, it returns `402 Payment Required`.
-
-## Error Responses
-
-| Status | Meaning |
-|--------|---------|
-| `401` | Missing or invalid API key |
-| `402` | Credits exhausted |
-| `429` | Rate limit exceeded |
-| `403` | Key revoked or suspended |
-
-All error responses include a JSON body with a `detail` field:
-
-```json
-{
-  "detail": "Rate limit exceeded. Retry after 12 seconds.",
-  "retry_after": 12
-}
-```
+The client manages PKCE and rotating refresh tokens. Access tokens last one hour. A connection expires after 30 days of inactivity. Disconnect it in [Connections](https://skillenai.com/dashboard/connections) to end access and stop its schedules. Sign-in does not approve a purchase or a paid request.

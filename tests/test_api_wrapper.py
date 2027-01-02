@@ -109,7 +109,8 @@ def test_main_get_request_sets_x_api_key_header(monkeypatch, capsys):
 
     captured: dict[str, object] = {}
 
-    def fake_request(method, url, headers=None, json=None, timeout=None):
+    def fake_request(method, url, headers=None, json=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False
         captured["method"] = method
         captured["url"] = url
         captured["headers"] = headers
@@ -134,7 +135,8 @@ def test_main_post_request_sets_content_type(monkeypatch, capsys):
 
     captured: dict[str, object] = {}
 
-    def fake_request(method, url, headers=None, json=None, timeout=None):
+    def fake_request(method, url, headers=None, json=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False
         captured["headers"] = headers
         captured["json"] = json
         resp = mock.Mock()
@@ -153,7 +155,8 @@ def test_main_post_request_sets_content_type(monkeypatch, capsys):
 def test_main_propagates_non_2xx_with_body(monkeypatch, capsys):
     monkeypatch.setenv("API_KEY", FAKE_KEY)
 
-    def fake_request(method, url, headers=None, json=None, timeout=None):
+    def fake_request(method, url, headers=None, json=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False
         resp = mock.Mock()
         resp.text = '{"detail": "Not found"}'
         resp.status_code = 404
@@ -168,7 +171,8 @@ def test_main_propagates_non_2xx_with_body(monkeypatch, capsys):
 def test_main_does_not_leak_key_to_stdout(monkeypatch, capsys):
     monkeypatch.setenv("API_KEY", FAKE_KEY)
 
-    def fake_request(method, url, headers=None, json=None, timeout=None):
+    def fake_request(method, url, headers=None, json=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False
         resp = mock.Mock()
         resp.text = '{"ok": true}'
         resp.status_code = 200
@@ -189,7 +193,8 @@ def test_main_app_host_routes_to_app_url(monkeypatch):
 
     captured: dict[str, str] = {}
 
-    def fake_request(method, url, headers=None, json=None, timeout=None):
+    def fake_request(method, url, headers=None, json=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False
         captured["url"] = url
         resp = mock.Mock()
         resp.text = "[]"

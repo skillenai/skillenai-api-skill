@@ -17,8 +17,12 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import records, signed_json
+else:
+    from _signed_query import records, signed_json
 
 
 def get_config() -> tuple[str, str]:
@@ -38,17 +42,9 @@ def get_config() -> tuple[str, str]:
 
 def fetch_trends(url: str, key: str, limit: int = 50) -> list[dict]:
     """Fetch topic trend data points."""
-    resp = requests.get(
-        f"{url}/v1/analytics/topic-trends",
-        headers={"X-API-Key": key},
-        params={"limit": str(limit)},
-        timeout=60,
-    )
-    if not resp.ok:
-        print(f"ERROR: HTTP {resp.status_code} {resp.text[:200]}")
-        sys.exit(1)
-
-    return resp.json().get("trends", [])
+    result = signed_json(f"{url}/v1/analytics/topic-trends", key,
+                         params={"limit": str(limit)}, timeout=60)
+    return records(result, "trends")
 
 
 def analyze_trends(trends: list[dict],

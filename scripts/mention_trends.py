@@ -40,8 +40,12 @@ import sys
 import time
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+if __package__:
+    from ._signed_query import search_once
+else:
+    from _signed_query import search_once
 
 
 def get_config() -> tuple[str, str]:
@@ -66,22 +70,8 @@ def should_clause(phrases, field):
                      "minimum_should_match": 1}}
 
 
-def post(url, key, index, body, tries=6):
-    for i in range(tries):
-        r = requests.post(
-            f"{url}/v1/query/search",
-            headers={"X-API-Key": key, "Content-Type": "application/json"},
-            json={"query": body, "indices": [index]}, timeout=90)
-        if r.status_code == 429:
-            time.sleep(2 ** i)
-            continue
-        r.raise_for_status()
-        d = r.json()
-        if "aggregations" not in d:  # over-large body silently drops aggs
-            time.sleep(2 ** i)
-            continue
-        return d
-    raise RuntimeError("no aggregations after retries (body too large? chunk smaller)")
+def post(url, key, index, body, tries=1):
+    return search_once(url, key, {"query": body, "indices": [index]})
 
 
 def main():

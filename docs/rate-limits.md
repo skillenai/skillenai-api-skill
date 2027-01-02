@@ -1,74 +1,39 @@
-# Rate Limits and Credits
+# Data Products rate limits and credits
 
-## Rate Limit Tiers
+## Request limits
 
-Each API key is subject to per-minute rate limits, organized by endpoint tier:
+Each API key has a separate sliding 60-second window for each tier. Public requests without a key can be limited by IP address. These defaults apply to Data Products routes on `api.skillenai.com`.
 
-| Tier | Limit | Endpoints |
-|------|------:|-----------|
-| READ | 120/min | `/v1/health`, `/v1/version`, `/v1/catalog`, `/v1/catalog/{projection}` |
-| SEARCH | 60/min | `/v1/jobs/search`, `/v1/resolution/entities` |
-| ANALYTICS | 20/min | `/v1/analytics/counts`, `/v1/analytics/topic-trends`, `/v1/analytics/entity-cooccurrence`, `/v1/analytics/skills-by-role` |
-| QUERY | 10/min | `/v1/query/sql`, `/v1/query/athena`, `/v1/query/graph`, `/v1/query/search` |
+| Tier | Requests per minute on the Free plan | Example routes |
+| --- | ---: | --- |
+| READ | 300 | `/v1/catalog`, `/v1/version`, `/v1/datasets` |
+| SEARCH | 60 | `/v1/jobs/search`, `/v1/resolution/entities` |
+| ANALYTICS | 20 | `/v1/analytics/counts`, `/v1/analytics/skills-by-role` |
+| QUERY | 10 | `/v1/query/sql`, `/v1/query/athena`, `/v1/query/graph`, `/v1/query/search` |
 
-Limits are per API key, not per IP address. All tiers use a sliding window.
+Multiply the base limit by 1 for Free, 5 for Plus, 25 for Pro or 100 for Max. A custom key limit takes precedence. For example, a Plus key normally allows 50 QUERY requests per minute. Separate concurrency limits can still apply.
+
+Use `X-RateLimit-Limit` and `X-RateLimit-Remaining` when present to pace requests. These count requests, not credits. The service can also return `X-Plan-Tier` and `X-RateLimit-Policy`.
 
 ## Credits
 
-API calls consume credits from your account balance. Different endpoints cost different amounts of credits based on compute intensity.
+Keys on the same organization share its credit balance. Even a read can cost credits. Confirm costs and obtain approval before spending. Use anonymous `searchCatalog` and `getDataset` for free Open Data downloads. Filtered Data Products reads require a key and can still require a positive balance even when the query costs zero credits.
 
-### Checking Your Balance
+A charged response can include these headers.
 
-Every response includes billing headers:
-
-```
+```http
 X-Credits-Used: 1
 X-Credits-Remaining: 4832
 ```
 
-You can also check your balance and usage in the web dashboard at [skillenai.com](https://skillenai.com).
+Missing headers do not establish that a request was free or failed. Check usage and the balance in the [dashboard](https://skillenai.com/dashboard).
 
-## Error Codes
+## Errors and retries
 
-### 429 Too Many Requests
+- **429 Too Many Requests** means a rate or concurrency limit may have been reached. When present, `Retry-After` is an HTTP response header giving the delay in seconds. For example, `Retry-After: 8` means wait at least eight seconds before another eligible request.
+- **402 Payment Required** means the request cannot proceed with the available credits. Check usage, balance and plan with the account owner. Never purchase credits automatically.
+- **401 Unauthorized** means the credential is missing or invalid. Check the intended service and key without sharing the secret.
 
-Returned when you exceed the rate limit for a tier. The response includes a `retry_after` field:
+Only retry anonymous JSON reads automatically. The [Python client](https://github.com/skillenai/skillenai-python/blob/main/docs/python-client.md) retries once on 429, 502, 503 or 504. It waits one second if the header is absent and skips the retry if the header is outside its accepted range of 0–5 whole seconds.
 
-```json
-{
-  "detail": "Rate limit exceeded. Retry after 8 seconds.",
-  "retry_after": 8
-}
-```
-
-**Handling:** Wait for the indicated number of seconds before retrying. Implement exponential backoff for automated clients.
-
-### 402 Payment Required
-
-Returned when your credit balance reaches zero:
-
-```json
-{
-  "detail": "Insufficient credits. Purchase additional credits at skillenai.com."
-}
-```
-
-**Handling:** Purchase additional credits through the web dashboard.
-
-### 401 Unauthorized
-
-Returned when the `X-API-Key` header is missing or the key is invalid:
-
-```json
-{
-  "detail": "Invalid API key."
-}
-```
-
-## Best Practices
-
-1. **Cache responses** — Analytics endpoints return data that changes slowly (hourly or daily). Cache results to reduce credit usage.
-2. **Use appropriate endpoints** — `skills-by-role` is cheaper than a raw Cypher query that does the same thing. Prefer dedicated analytics endpoints over generic query endpoints.
-3. **Batch entity resolution** — Send multiple names in a single `/v1/resolution/entities` call instead of one at a time.
-4. **Monitor headers** — Check `X-Credits-Remaining` in your code and alert before running out.
-5. **Respect rate limits** — Implement backoff logic. Don't retry immediately on 429.
+Never automatically repeat an authenticated, paid or mutating request, a file transfer or a request with an uncertain outcome. A wait time does not grant approval. After a timeout or interrupted response, check saved state and usage with the owner before deciding whether another request is needed. Follow the [operation guide](agent-operations.md#credits-and-recovery) for approval and idempotency.

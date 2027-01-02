@@ -1,4 +1,4 @@
-"""Make scripts/ importable as a package for tests."""
+"""Exercise plugin scripts."""
 
 from __future__ import annotations
 

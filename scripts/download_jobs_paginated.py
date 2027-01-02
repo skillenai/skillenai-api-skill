@@ -4,8 +4,8 @@ Generalizes the per-job downloader used in Skillenai analyses (geography, role,
 seniority). Takes a YAML/JSON-like Python dict of segment definitions and pulls
 all matching jobs with metadata and resolved skills, writing one row per job.
 
-Handles 429 rate limits with exponential backoff. Default page size 100, sleeps
-~1.8s between pages to stay under the ~10 req/min QUERY tier.
+Each page is requested once. Set page_sleep for your account rate limit.
+On failure, check usage before approving another run.
 
 Usage (as a library):
 
@@ -42,10 +42,12 @@ import json
 import os
 import sys
 import time
-import urllib.error
-import urllib.request
 from typing import Iterable
 
+if __package__:
+    from ._signed_query import QueryError, records, search_once
+else:
+    from _signed_query import QueryError, records, search_once
 
 PAGE_SIZE = 100
 DEFAULT_SOURCE = [
@@ -62,22 +64,13 @@ def _env(name: str) -> str:
     return v
 
 
-def api_search(body: dict, max_retries: int = 8) -> dict:
-    url = _env("API_URL") + "/v1/query/search"
-    headers = {"X-API-Key": _env("API_KEY"), "Content-Type": "application/json"}
-    data = json.dumps({"query": body, "indices": ["prod-enriched-jobs"]}).encode()
-    for attempt in range(max_retries):
-        req = urllib.request.Request(url, data=data, headers=headers)
-        try:
-            with urllib.request.urlopen(req) as resp:
-                return json.loads(resp.read())
-        except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < max_retries - 1:
-                wait = 3 * (2 ** attempt)
-                print(f"    Rate limited, waiting {wait}s...", file=sys.stderr, flush=True)
-                time.sleep(wait)
-            else:
-                raise
+def api_search(body: dict, max_retries: int = 1) -> dict:
+    result = search_once(_env("API_URL"), _env("API_KEY"),
+                         {"query": body, "indices": ["prod-enriched-jobs"]})
+    hits = records(result, "hits")
+    if not hits and result["total"] > body.get("from", 0) and body.get("size", 1):
+        raise QueryError()
+    return result
 
 
 def extract_skills(entities) -> list[str]:
@@ -106,15 +99,15 @@ def fetch_segment(
     body = {"size": PAGE_SIZE, "from": 0, "query": query, "_source": source_fields}
 
     data = api_search(body)
-    total = data.get("total", 0)
+    total = data["total"]
     print(f"  {segment_name}: {total} jobs", file=sys.stderr, flush=True)
 
-    all_hits = data.get("hits", [])
+    all_hits = data["hits"]
     offset = PAGE_SIZE
     while offset < total:
         body["from"] = offset
         data = api_search(body)
-        all_hits.extend(data.get("hits", []))
+        all_hits.extend(data["hits"])
         offset += PAGE_SIZE
         time.sleep(page_sleep)
 
