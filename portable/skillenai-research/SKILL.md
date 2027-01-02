@@ -1,14 +1,14 @@
 ---
 name: skillenai-research
 description: "Use Skillenai public evidence to answer aggregate labor market questions about skills, hiring demand and pay, with dated citations."
-metadata: {"version":"1.0.0","access":"anonymous","example":"What does the latest occupation demand data tell us about hiring?"}
+metadata: {"version":"1.0.1","access":"anonymous","example":"What does the latest occupation demand data tell us about hiring?"}
 ---
 
 # Research labor market demand
 
 Start with the population, geography, comparison period and metric the user needs. For individual openings, offer [job search](https://skillenai.com/jobs) instead.
 
-Search anonymously with the Skillenai CLI. No account or API key is needed. If the client is unavailable, use [the public catalog](https://skillenai.com/.well-known/ai-catalog.json) and select entries with the OpenData capability.
+Search anonymously with the [Skillenai CLI](https://github.com/skillenai/skillenai-python). No account or API key is needed. If the client is unavailable, use [the public catalog](https://skillenai.com/.well-known/ai-catalog.json) and select entries with the OpenData capability.
 
 ```sh
 skillenai search-catalog --query occupation

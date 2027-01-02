@@ -1,12 +1,12 @@
 ---
 name: skillenai-open-data
 description: "Find, download and verify a Skillenai Open Data edition in CSV gzip or Parquet without an API key."
-metadata: {"version":"1.0.0","access":"anonymous","example":"Save the latest occupation demand edition as Parquet and give me its citation."}
+metadata: {"version":"1.0.1","access":"anonymous","example":"Save the latest occupation demand edition as Parquet and give me its citation."}
 ---
 
 # Retrieve a public edition
 
-Use the Skillenai CLI or the [dataset directory](https://skillenai.com/data/datasets). No credentials, account or credits are needed for full public files. Filtered Data Products queries can use credits and require a separate decision.
+Use the [Skillenai CLI](https://github.com/skillenai/skillenai-python) or the [dataset directory](https://skillenai.com/data/datasets). No credentials, account or credits are needed for full public files. Filtered Data Products queries can use credits and require a separate decision.
 
 ```sh
 skillenai search-catalog --query occupation

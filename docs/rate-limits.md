@@ -34,6 +34,6 @@ Missing headers do not establish that a request was free or failed. Check usage 
 - **402 Payment Required** means the request cannot proceed with the available credits. Check usage, balance and plan with the account owner. Never purchase credits automatically.
 - **401 Unauthorized** means the credential is missing or invalid. Check the intended service and key without sharing the secret.
 
-Only retry anonymous JSON reads automatically. The [Python client](python-client.md) retries once on 429, 502, 503 or 504. It waits one second if the header is absent and skips the retry if the header is outside its accepted range of 0–5 whole seconds.
+Only retry anonymous JSON reads automatically. The [Python client](https://github.com/skillenai/skillenai-python/blob/main/docs/python-client.md) retries once on 429, 502, 503 or 504. It waits one second if the header is absent and skips the retry if the header is outside its accepted range of 0–5 whole seconds.
 
 Never automatically repeat an authenticated, paid or mutating request, a file transfer or a request with an uncertain outcome. A wait time does not grant approval. After a timeout or interrupted response, check saved state and usage with the owner before deciding whether another request is needed. Follow the [operation guide](agent-operations.md#credits-and-recovery) for approval and idempotency.

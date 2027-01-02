@@ -8,6 +8,8 @@ allowed-tools: Bash, Read, Write, Glob, Grep, Agent
 
 # Skillenai Data Products API Skill
 
+The plugin bundles its own copy of the [Skillenai CLI](https://github.com/skillenai/skillenai-python). Use the plugin entry point below without installing a package.
+
 Invoke as `/skillenai:api` (when installed via `/plugin install skillenai`).
 
 This skill queries the Skillenai Data Products API for labor market intelligence. It covers skills, jobs, trends, entity analytics, and knowledge graph traversal.

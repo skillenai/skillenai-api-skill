@@ -1,14 +1,14 @@
 ---
 name: skillenai-talent-graph
 description: "Analyze aggregate career transitions, role flows and skill prevalence using the Skillenai Talent Graph."
-metadata: {"version":"1.0.0","access":"key","example":"Compare annual and monthly career flows into a role and explain coverage differences."}
+metadata: {"version":"1.0.1","access":"key","example":"Compare annual and monthly career flows into a role and explain coverage differences."}
 ---
 
 # Trace aggregate career flows
 
 Define the population, direction, geography if supported, and time grain. Distinguish people moving between roles from demand in job postings. Without approved access offer [public datasets](https://skillenai.com/data/datasets) and check coverage before promising a comparison.
 
-Use a Data Products key from a secret manager via `SKILLENAI_API_KEY` only with `https://api.skillenai.com`. Never request secrets in chat. Direct queries may consume organization credits, even on GET. Obtain approval for each query and its maximum cost. Begin with the endpoint catalog.
+For the [Skillenai CLI](https://github.com/skillenai/skillenai-python), use a Data Products key from a secret manager via `SKILLENAI_API_KEY` only with `https://api.skillenai.com`. Never request secrets in chat. Direct queries may consume organization credits, even on GET. Obtain approval for each query and its maximum cost. Begin with the endpoint catalog.
 
 ```sh
 skillenai call listTalentAggregations --approve

@@ -4,7 +4,7 @@ A Claude Code plugin and Python toolkit for public research, Data Products and N
 
 ## Python client and command line
 
-Install the [Python SDK and CLI](docs/python-client.md) from this checkout with `python -m pip install .`. Run `skillenai --help` for the command list. Public catalog search, dataset metadata and full Open Data downloads require no key.
+The [Python SDK and CLI](https://github.com/skillenai/skillenai-python) ship together in a separate repository. Follow its installation guide and run `skillenai --help` for the command list. The Claude Code plugin includes a [pinned copy](vendor/README.md) so `python scripts/agent.py --help` works here with Python 3.10+ and no package installation. Public catalog search, dataset metadata and full Open Data downloads require no key.
 
 ## Portable agent skills
 
@@ -29,7 +29,7 @@ The 12 skills work independently. Manifest access values are `anonymous` for pub
 
 With the skills CLI, run `skills add ./portable --list` from the checkout to see the 12 standalone skills. A repository-wide scan also lists the three Claude Code commands. Those commands rely on the plugin’s bundled scripts. Use the [Claude Code installation](#use-with-claude-code) for them.
 
-From a trusted checkout, install the [Python client](docs/python-client.md) for the examples. Review the skill instructions before copying them. The helper works offline and copies only the selected Markdown files. Replace `./agent-skills` with your client's skill directory, then reload the client. Omit the names to install the entire library.
+Install the [standalone client](https://github.com/skillenai/skillenai-python) for the CLI and Python examples. Review the skill instructions before copying them. The helper works offline and copies only the selected Markdown files. Replace `./agent-skills` with your client's skill directory, then reload the client. Omit the names to install the entire library.
 
 ```sh
 python scripts/portable_skills.py check

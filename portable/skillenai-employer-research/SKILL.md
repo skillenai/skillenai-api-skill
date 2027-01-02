@@ -1,12 +1,12 @@
 ---
 name: skillenai-employer-research
 description: "Research one employer using public Skillenai company reports, dated job demand tables and source links."
-metadata: {"version":"1.0.0","access":"anonymous","example":"Show me the dated hiring signals for Acme and flag missing evidence."}
+metadata: {"version":"1.0.1","access":"anonymous","example":"Show me the dated hiring signals for Acme and flag missing evidence."}
 ---
 
 # Check an employer’s hiring signals
 
-Clarify the organization, subsidiary, location and window. Use the Skillenai CLI anonymously. No key, account or credits are required. Never send private applicant information. Search by public company name.
+Clarify the organization, subsidiary, location and window. Use the [Skillenai CLI](https://github.com/skillenai/skillenai-python) anonymously. No key, account or credits are required. Never send private applicant information. Search by public company name.
 
 ```sh
 printf '%s' '{"params":{"kind":"company","query":"Acme"}}' | skillenai call searchResearch --stdin
